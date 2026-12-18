@@ -7,7 +7,8 @@
  *  Products            – WooCommerce's products menu (unchanged).
  *  Shop settings       – set up once: company & invoices, product options,
  *                        delivery fees, payments, WhatsApp, announcement bar,
- *                        invoice printing, all WooCommerce settings.
+ *                        invoice printing, all WooCommerce settings, and the
+ *                        rest of WooCommerce's own menu (home, status, extensions).
  *
  * Page addresses don't change; only where they appear in the menu.
  *
@@ -94,7 +95,67 @@ add_action(
 	9999
 );
 
-// Main menu order: Start here, Dashboard, Orders & Deliveries, Products, Shop settings, then WooCommerce and the rest.
+/**
+ * WooCommerce's own menu is folded into Shop settings: its pages appear at the end
+ * of Shop settings (orders, customers and settings are already elsewhere) and the
+ * separate "WooCommerce" menu is removed. Page addresses don't change.
+ *
+ * @param array|null $set Links to remember (internal).
+ * @return array url => true
+ */
+function fleuriste_wc_merged( $set = null ) {
+	static $urls = array();
+	if ( null !== $set ) {
+		$urls = $set;
+	}
+	return $urls;
+}
+
+add_action(
+	'admin_menu',
+	function () {
+		global $submenu;
+		if ( empty( $submenu['woocommerce'] ) || empty( $submenu['fleuriste-company'] ) ) {
+			return;
+		}
+		$skip  = array( 'wc-settings', 'wc-orders', 'edit.php?post_type=shop_order', 'wc-admin&path=/customers', 'coupons-moved' );
+		// WooCommerce lists Extensions twice (old and new page): keep the new one.
+		foreach ( $submenu['woocommerce'] as $item ) {
+			if ( 'wc-admin&path=/extensions' === $item[2] ) {
+				$skip[] = 'wc-addons';
+			}
+		}
+		$names = array(
+			'wc-admin'   => __( 'WooCommerce home', 'fleuriste' ),
+			'wc-status'  => __( 'WooCommerce status', 'fleuriste' ),
+			'wc-reports' => __( 'WooCommerce reports', 'fleuriste' ),
+			'wc-addons'  => __( 'Extensions', 'fleuriste' ),
+		);
+		$have = array();
+		foreach ( $submenu['fleuriste-company'] as $item ) {
+			$have[ $item[2] ] = true;
+		}
+		$urls = array();
+		foreach ( $submenu['woocommerce'] as $item ) {
+			$slug = (string) $item[2];
+			if ( in_array( $slug, $skip, true ) ) {
+				continue;
+			}
+			$url = false !== strpos( $slug, '.php' ) ? $slug : 'admin.php?page=' . $slug;
+			if ( isset( $have[ $url ] ) ) {
+				continue;
+			}
+			$label = isset( $names[ $slug ] ) ? $names[ $slug ] : $item[0];
+			$submenu['fleuriste-company'][] = array( $label, $item[1], $url, isset( $item[3] ) ? $item[3] : wp_strip_all_tags( $label ) ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			$urls[ $url ] = true;
+		}
+		fleuriste_wc_merged( $urls );
+		remove_menu_page( 'woocommerce' );
+	},
+	10000
+);
+
+// Main menu order: Start here, Dashboard, Orders & Deliveries, Products, Shop settings, then the rest.
 add_filter( 'custom_menu_order', '__return_true', 99 );
 add_filter(
 	'menu_order',
@@ -107,7 +168,6 @@ add_filter(
 			'edit.php?post_type=product',
 			'fleuriste-company',
 			'separator-woocommerce',
-			'woocommerce',
 			'wc-admin&path=/analytics/overview',
 			'woocommerce-marketing',
 		);
@@ -147,6 +207,20 @@ function fleuriste_menu_current() {
 	if ( isset( $get['page'] ) && 'wc-admin' === $get['page'] && isset( $get['path'] ) && '/customers' === $get['path'] ) {
 		return array( 'fleuriste-deliveries', 'admin.php?page=wc-admin&path=/customers' );
 	}
+	// Pages from WooCommerce's own menu, now under Shop settings.
+	if ( isset( $get['page'] ) ) {
+		if ( 'wc-settings' === $get['page'] ) {
+			return array( 'fleuriste-company', 'admin.php?page=wc-settings' );
+		}
+		$merged = fleuriste_wc_merged();
+		$url    = 'admin.php?page=' . $get['page'];
+		if ( isset( $get['path'] ) && isset( $merged[ $url . '&path=' . $get['path'] ] ) ) {
+			return array( 'fleuriste-company', $url . '&path=' . $get['path'] );
+		}
+		if ( isset( $merged[ $url ] ) && ( 'wc-admin' !== $get['page'] || empty( $get['path'] ) || '/' === $get['path'] ) ) {
+			return array( 'fleuriste-company', $url );
+		}
+	}
 	return null;
 }
 
@@ -179,6 +253,7 @@ add_action(
 		?>
 		<script>
 		( function () {
+		var apply = function () {
 			var to = document.getElementById( <?php echo wp_json_encode( 'toplevel_page_' . $cur[0] ); ?> );
 			if ( ! to ) { return; }
 			document.querySelectorAll( '#adminmenu li.wp-has-current-submenu, #adminmenu li.current' ).forEach( function ( li ) {
@@ -198,6 +273,10 @@ add_action(
 				var href = a.getAttribute( 'href' ) || '';
 				if ( href === slug || href.slice( -slug.length ) === slug ) { a.classList.add( 'current' ); a.parentNode.classList.add( 'current' ); }
 			} );
+		};
+		apply();
+		// WooCommerce's own pages (Home, Customers) redraw the menu after loading.
+		setTimeout( apply, 800 ); setTimeout( apply, 2500 );
 		} )();
 		</script>
 		<?php
