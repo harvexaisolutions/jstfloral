@@ -54,15 +54,6 @@ function fleuriste_ann_defaults() {
 				'time_from' => '',
 				'time_to'   => '',
 			),
-			array(
-				'text'      => '15% off your first order with code <strong>BLOOM15</strong>',
-				'link'      => '',
-				'start'     => '',
-				'end'       => '',
-				'days'      => array(),
-				'time_from' => '',
-				'time_to'   => '',
-			),
 		),
 	);
 }
@@ -285,7 +276,7 @@ function fleuriste_ann_page() {
 			</table>
 
 			<h2><?php esc_html_e( 'Messages', 'fleuriste' ); ?></h2>
-			<p class="description"><?php esc_html_e( 'Tip: use <strong>…</strong> to make words bold, e.g. code <strong>BLOOM15</strong>. A message with "Each day until 14:00" disappears at 2pm.', 'fleuriste' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Tip: use <strong>…</strong> to make words bold, e.g. <strong>Free delivery</strong>. A message with "Each day until 14:00" disappears at 2pm.', 'fleuriste' ); ?></p>
 			<div id="fl-ann-rows">
 				<?php
 				foreach ( array_values( $s['messages'] ) as $i => $m ) {
@@ -453,3 +444,37 @@ add_action(
 		);
 	}
 );
+
+// Once: remove the sample "BLOOM15" discount code from the announcement bar and the
+// home page badge (it was example text; no such code exists unless the shop adds one).
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'fleuriste_no_bloom15_v1' ) ) {
+			return;
+		}
+		$ann = get_option( FLEURISTE_ANN_OPTION, null );
+		if ( is_array( $ann ) && ! empty( $ann['messages'] ) && is_array( $ann['messages'] ) ) {
+			$ann['messages'] = array_values(
+				array_filter(
+					$ann['messages'],
+					function ( $m ) {
+						return ! isset( $m['text'] ) || false === stripos( (string) $m['text'], 'BLOOM15' );
+					}
+				)
+			);
+			update_option( FLEURISTE_ANN_OPTION, $ann );
+		}
+		$site = get_option( 'fleuriste_site', null );
+		if ( is_array( $site ) && isset( $site['v'] ) && is_array( $site['v'] ) ) {
+			if ( isset( $site['v']['hero.badge_text'] ) && false !== stripos( (string) $site['v']['hero.badge_text'], 'BLOOM15' ) ) {
+				$site['v']['hero.badge_text'] = '';
+				$site['v']['hero.badge_big']  = '';
+				update_option( 'fleuriste_site', $site );
+			}
+		}
+		update_option( 'fleuriste_no_bloom15_v1', 1, false );
+	},
+	30
+);
+

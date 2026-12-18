@@ -84,8 +84,8 @@ function fleuriste_sections_schema() {
 				'card_image'    => fleuriste_f( __( 'Small card photo', 'fleuriste' ), 'image', 'hero-secondary.webp' ),
 				'card_title'    => fleuriste_f( __( 'Small card title', 'fleuriste' ), 'text', '', array( 'half' => true, 'help' => __( 'Leave empty to hide the small card.', 'fleuriste' ) ) ),
 				'card_text'     => fleuriste_f( __( 'Small card text', 'fleuriste' ), 'text', '', $half ),
-				'badge_big'     => fleuriste_f( __( 'Round badge – big text', 'fleuriste' ), 'text', '15% OFF', $halfopt ),
-				'badge_text'    => fleuriste_f( __( 'Round badge – small text', 'fleuriste' ), 'text', 'First order · code BLOOM15', $half ),
+				'badge_big'     => fleuriste_f( __( 'Round badge – big text', 'fleuriste' ), 'text', '', array( 'half' => true, 'help' => __( 'e.g. 15% OFF. Leave empty to hide the badge.', 'fleuriste' ) ) ),
+				'badge_text'    => fleuriste_f( __( 'Round badge – small text', 'fleuriste' ), 'text', '', $half ),
 			),
 		),
 		'features'     => array(
