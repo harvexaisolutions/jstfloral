@@ -28,25 +28,7 @@ function fleuriste_ann_defaults() {
 		'color'    => '#F6EDEE',
 		'messages' => array(
 			array(
-				'text'      => 'Order by 2pm for same-day delivery',
-				'link'      => '',
-				'start'     => '',
-				'end'       => '',
-				'days'      => array(),
-				'time_from' => '',
-				'time_to'   => '14:00',
-			),
-			array(
-				'text'      => 'Order now for delivery tomorrow',
-				'link'      => '',
-				'start'     => '',
-				'end'       => '',
-				'days'      => array(),
-				'time_from' => '14:00',
-				'time_to'   => '',
-			),
-			array(
-				'text'      => '7-day freshness guarantee on every bouquet',
+				'text'      => 'Delivery across Mauritius · Pickup from our shop',
 				'link'      => '',
 				'start'     => '',
 				'end'       => '',

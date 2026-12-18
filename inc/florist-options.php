@@ -36,7 +36,7 @@ function fleuriste_fo_defaults() {
 		'fleuriste_fo_max_days'    => '60',
 		'fleuriste_fo_message_max' => '200',
 		'fleuriste_fo_size_guide'  => "Classic – our signature size, perfect for a thoughtful gift.\nDeluxe – around a third more stems for a fuller look.\nGrand – a generous, show-stopping arrangement.",
-		'fleuriste_fo_care'        => "Trim 2cm from each stem at an angle and place in a clean vase with fresh water and the flower food provided. Keep away from direct sunlight, heaters and ripening fruit.\n\nChange the water every two days and re-trim the stems. Flowers open fully within 2–3 days of delivery.",
+		'fleuriste_fo_care'        => "",
 	);
 }
 

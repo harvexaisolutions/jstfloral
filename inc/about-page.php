@@ -89,11 +89,11 @@ function fleuriste_about_page_markup() {
 <!-- /wp:paragraph -->
 
 <!-- wp:heading {"textAlign":"center","level":2} -->
-<h2 class="wp-block-heading has-text-align-center"><?php esc_html_e( 'Flowers made with love in Mauritius,', 'fleuriste' ); ?> <em><?php esc_html_e( 'since 2014', 'fleuriste' ); ?></em></h2>
+<h2 class="wp-block-heading has-text-align-center"><?php esc_html_e( 'Flowers for every occasion in Mauritius,', 'fleuriste' ); ?> <em><?php esc_html_e( 'since 2014', 'fleuriste' ); ?></em></h2>
 <!-- /wp:heading -->
 
 <!-- wp:paragraph {"align":"center","className":"fl-ab-lead"} -->
-<p class="has-text-align-center fl-ab-lead"><?php echo esc_html( sprintf( /* translators: %s: shop name */ __( '%s is a family flower shop. For more than ten years we have been creating bouquets, arrangements and tributes for the moments that matter – birthdays, anniversaries, new beginnings and heartfelt goodbyes.', 'fleuriste' ), $name ) ); ?></p>
+<p class="has-text-align-center fl-ab-lead"><?php echo esc_html( sprintf( /* translators: %s: shop name */ __( '%s is a flower shop in Mauritius, creating bouquets, arrangements and tributes for birthdays, anniversaries, new beginnings and heartfelt goodbyes.', 'fleuriste' ), $name ) ); ?></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
 
@@ -104,48 +104,48 @@ function fleuriste_about_page_markup() {
 
 <!-- wp:column {"verticalAlignment":"center","width":"50%"} -->
 <div class="wp-block-column is-vertically-aligned-center" style="flex-basis:50%"><!-- wp:heading {"level":3} -->
-<h3 class="wp-block-heading"><?php esc_html_e( 'How it all started', 'fleuriste' ); ?></h3>
+<h3 class="wp-block-heading"><?php esc_html_e( 'What we make', 'fleuriste' ); ?></h3>
 <!-- /wp:heading -->
 
 <!-- wp:paragraph -->
-<p><?php esc_html_e( 'It began with a small stall, a love of flowers and a few loyal customers. Word spread, one bouquet at a time, and today our shop prepares flowers for families and businesses all over the island.', 'fleuriste' ); ?></p>
+<p><?php esc_html_e( 'Hand bouquets, flower baskets and boxes, standing arrangements for tables and events, and funeral wreaths, crosses and sprays.', 'fleuriste' ); ?></p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p><?php esc_html_e( 'What hasn\'t changed is how we work: we choose every stem ourselves, we arrange every order by hand, and we only send out flowers we would be proud to receive.', 'fleuriste' ); ?></p>
+<p><?php esc_html_e( 'Looking for something in particular? Contact us and we\'ll let you know what we can prepare.', 'fleuriste' ); ?></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns -->
 
 <!-- wp:group {"align":"wide","className":"fl-ab-values","layout":{"type":"default"}} -->
 <div class="wp-block-group alignwide fl-ab-values"><!-- wp:heading {"textAlign":"center","level":3} -->
-<h3 class="wp-block-heading has-text-align-center"><?php esc_html_e( 'What we care about', 'fleuriste' ); ?></h3>
+<h3 class="wp-block-heading has-text-align-center"><?php esc_html_e( 'How it works', 'fleuriste' ); ?></h3>
 <!-- /wp:heading -->
 
 <!-- wp:columns {"className":"fl-ab-cards"} -->
 <div class="wp-block-columns fl-ab-cards"><!-- wp:column {"className":"fl-ab-card"} -->
 <div class="wp-block-column fl-ab-card"><!-- wp:heading {"level":4} -->
-<h4 class="wp-block-heading"><?php esc_html_e( 'Fresh every morning', 'fleuriste' ); ?></h4>
+<h4 class="wp-block-heading"><?php esc_html_e( 'Choose your flowers', 'fleuriste' ); ?></h4>
 <!-- /wp:heading -->
 
 <!-- wp:paragraph -->
-<p><?php esc_html_e( 'Our flowers arrive fresh and are prepared on the day of delivery, so they last longer at home.', 'fleuriste' ); ?></p>
+<p><?php esc_html_e( 'Browse our collection online, or visit our shop to choose in person.', 'fleuriste' ); ?></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:column -->
 
 <!-- wp:column {"className":"fl-ab-card"} -->
 <div class="wp-block-column fl-ab-card"><!-- wp:heading {"level":4} -->
-<h4 class="wp-block-heading"><?php esc_html_e( 'Made by hand', 'fleuriste' ); ?></h4>
+<h4 class="wp-block-heading"><?php esc_html_e( 'Add a message', 'fleuriste' ); ?></h4>
 <!-- /wp:heading -->
 
 <!-- wp:paragraph -->
-<p><?php esc_html_e( 'Every bouquet is put together by our florists – no two are exactly alike, and each one is checked before it leaves.', 'fleuriste' ); ?></p>
+<p><?php esc_html_e( 'Add a free card message, or send your flowers anonymously.', 'fleuriste' ); ?></p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:column -->
 
 <!-- wp:column {"className":"fl-ab-card"} -->
 <div class="wp-block-column fl-ab-card"><!-- wp:heading {"level":4} -->
-<h4 class="wp-block-heading"><?php esc_html_e( 'Delivered with care', 'fleuriste' ); ?></h4>
+<h4 class="wp-block-heading"><?php esc_html_e( 'Delivery or pickup', 'fleuriste' ); ?></h4>
 <!-- /wp:heading -->
 
 <!-- wp:paragraph -->
