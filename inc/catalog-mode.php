@@ -161,12 +161,18 @@ add_filter(
 	2
 );
 
-// No cart icon in the header.
+// No cart icon in the header. The block is skipped before it runs, so its basket
+// panel (printed at the bottom of the page) is not added either.
 add_filter(
-	'render_block_woocommerce/mini-cart',
-	function ( $html ) {
-		return fleuriste_view_only() ? '' : $html;
-	}
+	'pre_render_block',
+	function ( $pre, $block ) {
+		if ( null === $pre && isset( $block['blockName'] ) && 'woocommerce/mini-cart' === $block['blockName'] && fleuriste_view_only() ) {
+			return '';
+		}
+		return $pre;
+	},
+	10,
+	2
 );
 
 // Cart and checkout pages go to the shop (order confirmation and pay-for-order links still work).
