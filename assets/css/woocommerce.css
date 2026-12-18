@@ -899,3 +899,5 @@
 .fl-vo__btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .fl-vo__btn.wp-element-button { text-decoration: none; }
 .fl-vo__btn.is-outline { background: transparent; color: var(--wp--preset--color--primary); border: 1px solid currentColor; }
+.fl-vo__price { color: var(--wp--preset--color--primary); font-weight: 500; }
+a.fl-vo__price { text-decoration: underline; text-underline-offset: 3px; }

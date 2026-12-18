@@ -1,8 +1,8 @@
 ---
 # cPanel deploys the theme when you click "Deploy HEAD Commit".
 # The branch decides the site:
-#   main    -> live shop    (/home/jstflora/jstfloral.mu)
+#   main    -> live shop    (/home/jstflora/public_html)
 #   staging -> test site    (careful-silver-eel)
 deployment:
   tasks:
-    - export BRANCH=$(git rev-parse --abbrev-ref HEAD); if [ "$BRANCH" = "main" ]; then SITE=/home/jstflora/jstfloral.mu; else SITE=/home/jstflora/careful-silver-eel.102-222-107-11.cpanel.site; fi; if [ ! -f "$SITE/wp-config.php" ]; then echo "No WordPress site in $SITE - nothing deployed"; exit 1; fi; export DEPLOYPATH=$SITE/wp-content/themes/fleuriste/; /bin/mkdir -p $DEPLOYPATH; /bin/cp -R assets inc parts patterns styles templates $DEPLOYPATH; /bin/cp functions.php style.css theme.json screenshot.png readme.txt $DEPLOYPATH; echo "Deployed branch $BRANCH to $DEPLOYPATH"
+    - export BRANCH=$(git rev-parse --abbrev-ref HEAD); if [ "$BRANCH" = "main" ]; then SITE=/home/jstflora/public_html; else SITE=/home/jstflora/careful-silver-eel.102-222-107-11.cpanel.site; fi; if [ ! -f "$SITE/wp-config.php" ]; then echo "No WordPress site in $SITE - nothing deployed"; exit 1; fi; export DEPLOYPATH=$SITE/wp-content/themes/fleuriste/; /bin/mkdir -p $DEPLOYPATH; /bin/cp -R assets inc parts patterns styles templates $DEPLOYPATH; /bin/cp functions.php style.css theme.json screenshot.png readme.txt $DEPLOYPATH; echo "Deployed branch $BRANCH to $DEPLOYPATH"

@@ -25,10 +25,60 @@ function fleuriste_ordering_settings() {
 	return wp_parse_args(
 		is_array( $s ) ? $s : array(),
 		array(
-			'open'    => 0,
-			'message' => __( 'Online ordering is opening soon. To order this bouquet now, call us or send us a WhatsApp message.', 'fleuriste' ),
+			'open'       => 0,
+			'message'    => __( 'Online ordering is opening soon. To order this bouquet now, call us or send us a WhatsApp message.', 'fleuriste' ),
+			'prices'     => 1,
+			'price_text' => __( 'Contact us for the price', 'fleuriste' ),
 		)
 	);
+}
+
+/**
+ * Are prices hidden from customers right now? (Only while ordering is closed.)
+ *
+ * @return bool
+ */
+function fleuriste_prices_hidden() {
+	return fleuriste_view_only() && ! fleuriste_ordering_settings()['prices'];
+}
+
+/**
+ * The Contact page link (falls back to WhatsApp, then the home page).
+ *
+ * @return string
+ */
+function fleuriste_contact_url() {
+	foreach ( array( 'contact', 'contact-us' ) as $slug ) {
+		$page = get_page_by_path( $slug );
+		if ( $page && 'publish' === $page->post_status ) {
+			return get_permalink( $page );
+		}
+	}
+	$c = function_exists( 'fleuriste_contact_info' ) ? fleuriste_contact_info() : array();
+	if ( ! empty( $c['whatsapp'] ) ) {
+		return 'https://wa.me/' . ( strlen( $c['whatsapp'] ) <= 8 ? '230' . $c['whatsapp'] : $c['whatsapp'] );
+	}
+	return home_url( '/' );
+}
+
+/**
+ * Is this request for the cart or checkout page (not the order confirmation or pay page)?
+ *
+ * @return bool
+ */
+function fleuriste_is_cart_or_checkout() {
+	if ( is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'order-pay' ) ) {
+		return false;
+	}
+	if ( is_cart() || is_checkout() ) {
+		return true;
+	}
+	$id = (int) get_queried_object_id();
+	if ( $id && in_array( $id, array( (int) wc_get_page_id( 'cart' ), (int) wc_get_page_id( 'checkout' ) ), true ) ) {
+		return true;
+	}
+	$post = get_post( $id );
+	return $post && 'page' === $post->post_type && ( has_block( 'woocommerce/checkout', $post ) || has_block( 'woocommerce/cart', $post ) );
 }
 
 /**
@@ -123,15 +173,77 @@ add_filter(
 add_action(
 	'template_redirect',
 	function () {
-		if ( ! fleuriste_view_only() || ! function_exists( 'is_cart' ) ) {
+		if ( ! fleuriste_view_only() || ! function_exists( 'is_cart' ) || ! fleuriste_is_cart_or_checkout() ) {
 			return;
 		}
-		$checkout = is_checkout() && ! is_wc_endpoint_url( 'order-received' ) && ! is_wc_endpoint_url( 'order-pay' );
-		if ( is_cart() || $checkout ) {
-			wp_safe_redirect( wc_get_page_permalink( 'shop' ) );
-			exit;
-		}
+		nocache_headers();
+		wp_safe_redirect( wc_get_page_permalink( 'shop' ), 302 );
+		exit;
+	},
+	1
+);
+
+// Belt and braces (e.g. a cached page or a checkout placed on another page): no cart or checkout form.
+$fleuriste_closed_box = function ( $html ) {
+	if ( ! fleuriste_view_only() ) {
+		return $html;
 	}
+	return '<div class="fl-vo"><p class="fl-vo__msg">' . esc_html__( 'Online ordering is closed at the moment. Please call or WhatsApp us to order.', 'fleuriste' ) . '</p><p><a class="wp-element-button" href="' . esc_url( fleuriste_contact_url() ) . '">' . esc_html__( 'Contact us', 'fleuriste' ) . '</a></p></div>';
+};
+add_filter( 'render_block_woocommerce/checkout', $fleuriste_closed_box );
+add_filter( 'render_block_woocommerce/cart', $fleuriste_closed_box );
+add_filter(
+	'pre_do_shortcode_tag',
+	function ( $out, $tag ) use ( $fleuriste_closed_box ) {
+		return in_array( $tag, array( 'woocommerce_checkout', 'woocommerce_cart' ), true ) && fleuriste_view_only() ? $fleuriste_closed_box( '' ) : $out;
+	},
+	10,
+	2
+);
+
+// Prices hidden: "Contact us for the price" instead.
+add_filter(
+	'woocommerce_get_price_html',
+	function ( $html ) {
+		if ( ! fleuriste_prices_hidden() ) {
+			return $html;
+		}
+		$text = trim( fleuriste_ordering_settings()['price_text'] );
+		$text = '' !== $text ? $text : __( 'Contact us for the price', 'fleuriste' );
+		// A link on the product page; plain text in product grids (the whole card is already a link).
+		if ( doing_action( 'woocommerce_single_product_summary' ) ) {
+			return '<a class="fl-vo__price" href="' . esc_url( fleuriste_contact_url() ) . '">' . esc_html( $text ) . '</a>';
+		}
+		return '<span class="fl-vo__price">' . esc_html( $text ) . '</span>';
+	},
+	99
+);
+add_filter(
+	'woocommerce_structured_data_product',
+	function ( $markup ) {
+		if ( fleuriste_prices_hidden() ) {
+			unset( $markup['offers'] );
+		}
+		return $markup;
+	},
+	99
+);
+add_filter(
+	'woocommerce_catalog_orderby',
+	function ( $options ) {
+		if ( fleuriste_prices_hidden() ) {
+			unset( $options['price'], $options['price-desc'] );
+		}
+		return $options;
+	},
+	99
+);
+add_filter(
+	'woocommerce_sale_flash',
+	function ( $html ) {
+		return fleuriste_prices_hidden() ? '' : $html;
+	},
+	99
 );
 
 // Store API: no checkout while closed (in case a cart page was left open).
@@ -161,8 +273,10 @@ add_action(
 		update_option(
 			FLEURISTE_ORDERING_OPTION,
 			array(
-				'open'    => empty( $_POST['open'] ) ? 0 : 1,
-				'message' => isset( $_POST['message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '',
+				'open'       => empty( $_POST['open'] ) ? 0 : 1,
+				'message'    => isset( $_POST['message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '',
+				'prices'     => empty( $_POST['prices'] ) ? 0 : 1,
+				'price_text' => isset( $_POST['price_text'] ) ? sanitize_text_field( wp_unslash( $_POST['price_text'] ) ) : '',
 			),
 			true
 		);
@@ -195,6 +309,16 @@ function fleuriste_ordering_page() {
 					<td>
 						<textarea id="fl-ord-msg" name="message" rows="3" class="large-text"><?php echo esc_textarea( $s['message'] ); ?></textarea>
 						<p class="description"><?php esc_html_e( 'Shown instead of "Add to cart" while ordering is off, with buttons to WhatsApp or call you (numbers from Shop details).', 'fleuriste' ); ?></p>
+					</td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'Prices', 'fleuriste' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="prices" value="1" <?php checked( $s['prices'] ); ?>> <?php esc_html_e( 'Show prices while ordering is off', 'fleuriste' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Untick to hide every price on the website. Prices always show once ordering is on.', 'fleuriste' ); ?></p>
+					</td></tr>
+				<tr><th scope="row"><label for="fl-ord-ptext"><?php esc_html_e( 'Text instead of the price', 'fleuriste' ); ?></label></th>
+					<td>
+						<input id="fl-ord-ptext" type="text" name="price_text" value="<?php echo esc_attr( $s['price_text'] ); ?>" class="regular-text">
+						<p class="description"><?php esc_html_e( 'Used when prices are hidden. It links to your Contact page.', 'fleuriste' ); ?></p>
 					</td></tr>
 			</table>
 			<?php submit_button( __( 'Save', 'fleuriste' ) ); ?>
