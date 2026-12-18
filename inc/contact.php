@@ -26,7 +26,7 @@ function fleuriste_contact_info() {
 	return array(
 		'address'  => $lines( isset( $c['address'] ) ? $c['address'] : '' ),
 		'phone'    => isset( $c['phone'] ) ? (string) $c['phone'] : '',
-		'email'    => ! empty( $c['email'] ) ? (string) $c['email'] : '',
+		'email'    => '', // The shop email is never shown to customers (they call or WhatsApp instead).
 		'whatsapp' => isset( $c['whatsapp'] ) ? preg_replace( '/\D+/', '', (string) $c['whatsapp'] ) : '',
 		'hours'    => $lines( isset( $c['hours'] ) ? $c['hours'] : '' ),
 	);
@@ -65,7 +65,34 @@ add_shortcode(
 );
 
 add_shortcode(
-	'fleuriste_contact_form',
+	'fleuriste_contact_actions',
+	function () {
+		$i   = fleuriste_contact_info();
+		$out = '';
+		if ( $i['phone'] ) {
+			$out .= '<a class="wp-element-button" href="tel:' . esc_attr( preg_replace( '/[^\d+]/', '', $i['phone'] ) ) . '">' . esc_html__( 'Call us', 'fleuriste' ) . '</a>';
+		}
+		if ( $i['whatsapp'] ) {
+			$wa   = strlen( $i['whatsapp'] ) <= 8 ? '230' . $i['whatsapp'] : $i['whatsapp'];
+			$out .= '<a class="wp-element-button is-outline" href="' . esc_url( 'https://wa.me/' . $wa ) . '" target="_blank" rel="noopener">' . esc_html__( 'WhatsApp', 'fleuriste' ) . '</a>';
+		}
+		if ( $i['email'] ) {
+			$out .= '<a class="wp-element-button is-outline" href="mailto:' . esc_attr( $i['email'] ) . '">' . esc_html__( 'Email', 'fleuriste' ) . '</a>';
+		}
+		if ( $i['address'] ) {
+			$out .= '<a class="wp-element-button is-outline" href="' . esc_url( 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode( implode( ', ', $i['address'] ) ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Directions', 'fleuriste' ) . '</a>';
+		}
+		return $out ? '<div class="fl-contact-actions">' . $out . '</div>' : '';
+	}
+);
+
+// The contact form is no longer used: the page shows the shop's details instead.
+// The shortcode stays (renders nothing) so an older page that still contains it doesn't show code.
+add_shortcode( 'fleuriste_contact_form', '__return_empty_string' );
+
+/* Old contact form (no longer shown). */
+add_shortcode(
+	'fleuriste_contact_form_old',
 	function () {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$state = isset( $_GET['contact'] ) ? sanitize_key( wp_unslash( $_GET['contact'] ) ) : '';
@@ -129,44 +156,68 @@ function fleuriste_contact_submit() {
 	/* translators: 1: shop name, 2: sender name */
 	$subject = sprintf( __( '[%1$s] New message from %2$s', 'fleuriste' ), get_bloginfo( 'name' ), $name );
 	$body    = sprintf( "%s: %s\n%s: %s\n%s: %s\n\n%s", __( 'Name', 'fleuriste' ), $name, __( 'Email', 'fleuriste' ), $email, __( 'Phone', 'fleuriste' ), $phone ? $phone : '–', $message );
-	$sent    = wp_mail( $to, $subject, $body, array( 'Reply-To: ' . $name . ' <' . $email . '>' ) );
-	$go( $sent ? 'sent' : 'failed' );
+	// Keep the message on the website first (Orders & Deliveries → Messages), then email it.
+	$saved   = function_exists( 'fleuriste_message_save' ) ? fleuriste_message_save( array( 'name' => $name, 'email' => $email, 'phone' => $phone, 'message' => $message ) ) : 0;
+	$body   .= "\n\n" . __( 'All messages:', 'fleuriste' ) . ' ' . admin_url( 'admin.php?page=fleuriste-messages' );
+	$host    = wp_parse_url( home_url(), PHP_URL_HOST );
+	$host    = preg_replace( '/^www\./', '', (string) $host );
+	$headers = array( 'Reply-To: ' . $name . ' <' . $email . '>' );
+	if ( $host && false !== strpos( $host, '.' ) ) {
+		$headers[] = 'From: ' . wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) . ' <wordpress@' . $host . '>';
+	}
+	$sent = wp_mail( $to, $subject, $body, $headers );
+	if ( $saved ) {
+		update_post_meta( $saved, '_mail', $sent ? 'sent' : 'failed' );
+	}
+	$go( ( $sent || $saved ) ? 'sent' : 'failed' );
 }
-add_action( 'admin_post_fleuriste_contact', 'fleuriste_contact_submit' );
-add_action( 'admin_post_nopriv_fleuriste_contact', 'fleuriste_contact_submit' );
+// Form posts are no longer accepted (the form was removed).
 
 /**
- * Page content: details on one side, the form on the other.
+ * Page content: the shop's details, with buttons to call, WhatsApp, email or get directions.
  *
  * @return string
  */
 function fleuriste_contact_page_markup() {
 	return '<!-- wp:paragraph {"align":"center","className":"fl-contact-intro"} -->
-<p class="has-text-align-center fl-contact-intro">' . esc_html__( 'Questions about an order, a special request or a custom arrangement? Get in touch – we\'re happy to help.', 'fleuriste' ) . '</p>
+<p class="has-text-align-center fl-contact-intro">' . esc_html__( 'Questions about an order or a special request? Call us, send us a WhatsApp message or visit our shop.', 'fleuriste' ) . '</p>
 <!-- /wp:paragraph -->
 
-<!-- wp:columns {"align":"wide","className":"fl-contact"} -->
-<div class="wp-block-columns alignwide fl-contact" id="fl-contact"><!-- wp:column {"width":"38%","className":"fl-contact__info"} -->
-<div class="wp-block-column fl-contact__info" style="flex-basis:38%"><!-- wp:heading {"level":3} -->
-<h3 class="wp-block-heading">' . esc_html__( 'Contact details', 'fleuriste' ) . '</h3>
-<!-- /wp:heading -->
-
-<!-- wp:shortcode -->
+<!-- wp:group {"align":"wide","className":"fl-contact-card","layout":{"type":"default"}} -->
+<div class="wp-block-group alignwide fl-contact-card" id="fl-contact"><!-- wp:shortcode -->
 [fleuriste_contact_details]
-<!-- /wp:shortcode --></div>
-<!-- /wp:column -->
-
-<!-- wp:column {"width":"62%","className":"fl-contact__form"} -->
-<div class="wp-block-column fl-contact__form" style="flex-basis:62%"><!-- wp:heading {"level":3} -->
-<h3 class="wp-block-heading">' . esc_html__( 'Send us a message', 'fleuriste' ) . '</h3>
-<!-- /wp:heading -->
+<!-- /wp:shortcode -->
 
 <!-- wp:shortcode -->
-[fleuriste_contact_form]
+[fleuriste_contact_actions]
 <!-- /wp:shortcode --></div>
-<!-- /wp:column --></div>
-<!-- /wp:columns -->';
+<!-- /wp:group -->';
 }
+
+// Once: switch an existing Contact page from the old form layout to the details-only layout.
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'fleuriste_contact_v2' ) ) {
+			return;
+		}
+		update_option( 'fleuriste_contact_v2', time(), false );
+		foreach ( array( 'contact', 'contact-us' ) as $slug ) {
+			$page = get_page_by_path( $slug );
+			if ( $page && false !== strpos( $page->post_content, '[fleuriste_contact_form]' ) ) {
+				wp_update_post(
+					wp_slash(
+						array(
+							'ID'           => $page->ID,
+							'post_content' => fleuriste_contact_page_markup(),
+						)
+					)
+				);
+			}
+		}
+	},
+	40
+);
 
 // Once: the Contact page (/contact/ or /contact-us/) gets the simple layout, or is created.
 // The previous content stays in the page's revisions.

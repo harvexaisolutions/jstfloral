@@ -66,6 +66,7 @@ function fleuriste_company() {
 			'address'        => '',
 			'phone'          => '',
 			'email'          => get_option( 'woocommerce_email_from_address', get_option( 'admin_email' ) ),
+			'email_from'     => 'noreply@jstfloral.mu',
 			'whatsapp'       => '',
 			'hours'          => "Mon–Sat 8AM – 6PM\nSun 9AM – 1PM",
 			'website'        => home_url( '/' ),
@@ -153,6 +154,7 @@ add_action(
 				'address'        => '',
 				'phone'          => $text( 'phone' ),
 				'email'          => isset( $in['email'] ) ? sanitize_email( $in['email'] ) : '',
+				'email_from'     => isset( $in['email_from'] ) && is_email( $in['email_from'] ) ? sanitize_email( $in['email_from'] ) : 'noreply@jstfloral.mu',
 				'whatsapp'       => $text( 'whatsapp' ),
 				'hours'          => $area( 'hours' ),
 				'website'        => isset( $in['website'] ) ? esc_url_raw( $in['website'] ) : '',
@@ -251,7 +253,8 @@ function fleuriste_company_page() {
 				endif;
 				$field( 'phone', __( 'Phone', 'fleuriste' ), $c['phone'] );
 				$field( 'whatsapp', __( 'WhatsApp (optional)', 'fleuriste' ), $c['whatsapp'], __( 'Shown to customers (footer and Contact page). Leave empty to hide.', 'fleuriste' ) );
-				$field( 'email', __( 'Email', 'fleuriste' ), $c['email'], __( 'Contact page, invoices; messages from the contact form go here.', 'fleuriste' ), 'email' );
+				$field( 'email', __( 'Shop email (private)', 'fleuriste' ), $c['email'], __( 'For the website\'s own use – never shown to customers, not on the Contact page, footer or invoices.', 'fleuriste' ), 'email' );
+				$field( 'email_from', __( 'Send emails from', 'fleuriste' ), $c['email_from'], __( 'Every email the website sends (orders, tracking, invoices, accounts) comes from this address.', 'fleuriste' ), 'email' );
 				?>
 				<tr><th scope="row"><label for="fl-co-hours"><?php esc_html_e( 'Opening hours', 'fleuriste' ); ?></label></th><td><textarea class="large-text" rows="3" id="fl-co-hours" name="hours"><?php echo esc_textarea( $c['hours'] ); ?></textarea><p class="description"><?php esc_html_e( 'One line per day or group of days. Shown in the footer and on the Contact page.', 'fleuriste' ); ?></p></td></tr>
 				<?php $field( 'website', __( 'Website', 'fleuriste' ), $c['website'], '', 'url' ); ?>
@@ -502,7 +505,7 @@ function fleuriste_doc_pdf( $order, $type, $preview = false ) {
 	foreach ( array_filter( array_map( 'trim', explode( "\n", $c['address'] ) ) ) as $line ) {
 		$company[] = array( $line, false );
 	}
-	$contact = implode( ' · ', array_filter( array( $c['phone'], $c['email'] ) ) );
+	$contact = (string) $c['phone']; // No email on documents: customers call or WhatsApp.
 	if ( $contact ) {
 		$company[] = array( $contact, false );
 	}
@@ -1079,9 +1082,7 @@ add_filter(
 		if ( $c['phone'] ) {
 			$data['shop']['phone'] = $c['phone'];
 		}
-		if ( $c['email'] ) {
-			$data['shop']['email'] = $c['email'];
-		}
+		$data['shop']['email'] = ''; // Not shown on invoices.
 		if ( $c['logo_id'] && wp_get_attachment_url( $c['logo_id'] ) ) {
 			$data['shop']['logo']      = wp_get_attachment_url( $c['logo_id'] );
 			$data['shop']['logo_path'] = get_attached_file( $c['logo_id'] );
@@ -1159,7 +1160,7 @@ function fleuriste_wcdn_shop() {
 		'logo_path' => $file ? $file : '',
 		'address'   => implode( '<br>', array_map( 'esc_html', $lines ) ),
 		'phone'     => (string) $c['phone'],
-		'email'     => (string) $c['email'],
+		'email'     => '',
 	);
 }
 

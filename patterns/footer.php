@@ -11,7 +11,7 @@ $fl_company = function_exists( 'fleuriste_company' ) ? fleuriste_company() : arr
 $fl_address = isset( $fl_company['address'] ) ? $fl_company['address'] : '';
 $fl_phone   = isset( $fl_company['phone'] ) ? $fl_company['phone'] : '';
 $fl_hours   = isset( $fl_company['hours'] ) ? $fl_company['hours'] : '';
-$fl_email   = fleuriste_s( 'footer', 'show_email' ) && ! empty( $fl_company['email'] ) ? $fl_company['email'] : '';
+$fl_email   = ''; // The shop email is not shown publicly.
 $fl_social  = array();
 foreach ( array( 'instagram', 'facebook', 'tiktok' ) as $fl_service ) {
 	if ( fleuriste_s_has( 'footer', $fl_service ) ) {

@@ -257,7 +257,6 @@ function fleuriste_sections_schema() {
 				'help_head' => fleuriste_f( __( 'Column 2 title', 'fleuriste' ), 'text', 'Help', $half ),
 				'help'      => fleuriste_f( __( 'Column 2 links', 'fleuriste' ), 'lines', "My Account | /my-account/\nContact Us | /contact/", array( 'help' => __( 'One link per line: Text | address (e.g. Contact Us | /contact/).', 'fleuriste' ) ) ),
 				'visit_head'=> fleuriste_f( __( 'Column 3 title', 'fleuriste' ), 'text', 'Visit our shop', array( 'half' => true, 'help' => __( 'Shows the address, opening hours, phone and WhatsApp from Shop settings → Shop details.', 'fleuriste' ) ) ),
-				'show_email'=> fleuriste_f( __( 'Show the shop email in the footer', 'fleuriste' ), 'check', '', $half ),
 				'copyright' => fleuriste_f( __( 'Copyright line', 'fleuriste' ), 'text', '© {year} {name}.', array( 'help' => __( '{year} and {name} are filled in automatically.', 'fleuriste' ) ) ),
 				'tagline'   => fleuriste_f( __( 'Bottom right text', 'fleuriste' ), 'text', 'Delivery across Mauritius · Pickup from our shop', $opt ),
 			),
