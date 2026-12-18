@@ -37,8 +37,141 @@ function fleuriste_wcdn_active() {
  * @return string
  */
 function fleuriste_wcdn_url( $order_id, $type, $email = null, $permalink = false ) {
-	return (string) \Tyche\WCDN\Helpers\Utils::get_print_page_url( array( $order_id ), $type, $email, $permalink );
+	$url = (string) \Tyche\WCDN\Helpers\Utils::get_print_page_url( array( $order_id ), $type, $email, $permalink );
+	// Customer links (emails, tracking page): the plugin only lets visitors who aren't logged in
+	// open a document with the order's private access code, so every customer link carries it.
+	if ( $permalink && false === strpos( $url, 'guest_token=' ) ) {
+		$order = wc_get_order( $order_id );
+		if ( $order ) {
+			$url = add_query_arg( 'guest_token', fleuriste_doc_token( $order ), $url );
+		}
+	}
+	return $url;
 }
+
+/**
+ * The order's private access code for the invoice plugin's documents
+ * (created when missing, e.g. for orders placed before the plugin was installed).
+ *
+ * @param WC_Order $order Order.
+ * @return string
+ */
+function fleuriste_doc_token( $order ) {
+	$token = (string) $order->get_meta( '_guest_access_token' );
+	if ( '' === $token ) {
+		$token = wp_generate_password( 32, false );
+		$order->update_meta_data( '_guest_access_token', $token );
+		$order->save_meta_data();
+	}
+	return $token;
+}
+
+/*
+ * The invoice plugin's own links in customer emails: always include the access code (the plugin
+ * leaves it out when the email goes out while a staff member is logged in, e.g. when marking an
+ * order completed, so customers got "Access denied"), and only offer the invoice and receipt –
+ * the packing slip and delivery note are for the shop.
+ */
+add_action(
+	'woocommerce_email_after_order_table',
+	function ( $order, $sent_to_admin ) {
+		if ( $sent_to_admin || ! $order instanceof WC_Order || ! fleuriste_wcdn_active() ) {
+			return;
+		}
+		fleuriste_doc_token( $order );
+		$GLOBALS['fleuriste_customer_email_docs'] = true;
+	},
+	99,
+	2
+);
+add_action(
+	'woocommerce_email_after_order_table',
+	function () {
+		unset( $GLOBALS['fleuriste_customer_email_docs'] );
+	},
+	101
+);
+add_filter(
+	'wcdn_allow_check_for_guest_token',
+	function ( $check ) {
+		return empty( $GLOBALS['fleuriste_customer_email_docs'] ) ? $check : true;
+	}
+);
+foreach ( array( 'packingslip', 'deliverynote' ) as $fleuriste_doc_type ) {
+	add_filter(
+		'wcdn_allowed_statuses_' . $fleuriste_doc_type,
+		function ( $statuses ) {
+			return empty( $GLOBALS['fleuriste_customer_email_docs'] ) ? $statuses : array();
+		}
+	);
+}
+unset( $fleuriste_doc_type );
+
+/*
+ * Pickup orders on the plugin's documents: no shipping address, "Pickup" instead of
+ * "Shipping method", and no "Shipping: Rs 0" line. Delivery orders say "Delivery".
+ */
+add_filter(
+	'wcdn_template_data',
+	function ( $data ) {
+		$id    = isset( $data['order']['id'] ) ? (int) $data['order']['id'] : 0;
+		$order = $id ? wc_get_order( $id ) : false;
+		if ( $order && function_exists( 'fleuriste_order_is_pickup' ) && fleuriste_order_is_pickup( $order ) ) {
+			$data['order']['shipping'] = array();
+			if ( isset( $data['order']['totals']['shipping'] ) && 0.0 === (float) $order->get_shipping_total() ) {
+				unset( $data['order']['totals']['shipping'] );
+			}
+		}
+		return $data;
+	}
+);
+add_filter(
+	'wcdn_order_meta_fields',
+	function ( $fields, $data ) {
+		$id     = isset( $data['id'] ) ? (int) $data['id'] : 0;
+		$order  = $id ? wc_get_order( $id ) : false;
+		$pickup = $order && function_exists( 'fleuriste_order_is_pickup' ) && fleuriste_order_is_pickup( $order );
+		foreach ( $fields as $i => $field ) {
+			if ( isset( $field['key'] ) && 'shippingMethod' === $field['key'] ) {
+				$fields[ $i ]['label'] = $pickup ? __( 'Pickup', 'fleuriste' ) : __( 'Delivery', 'fleuriste' );
+			}
+		}
+		return $fields;
+	},
+	10,
+	2
+);
+add_filter(
+	'gettext_woocommerce-delivery-notes',
+	function ( $text, $original ) {
+		if ( 'Shipping:' === $original ) {
+			return __( 'Delivery:', 'fleuriste' );
+		}
+		if ( 'Shipping Address' === $original ) {
+			return __( 'Delivery address', 'fleuriste' );
+		}
+		return $text;
+	},
+	10,
+	2
+);
+
+/*
+ * PDF version: the "PAID" stamp was pushed half off the page (the PDF engine applies the
+ * centring shift to a full-width box), so it showed as "AID". Rotate it in place instead.
+ */
+add_filter(
+	'wcdn_template_css',
+	function ( $css, $context, $data ) {
+		if ( 'pdf' === $context ) {
+			$angle = isset( $data['angle'] ) ? (int) $data['angle'] : ( isset( $data['settings']['watermarkAngle'] ) ? (int) $data['settings']['watermarkAngle'] : -25 );
+			$css  .= '.wcdn-watermark{left:0 !important;right:0 !important;width:100% !important;text-align:center !important;transform:rotate(' . $angle . 'deg) !important;}';
+		}
+		return $css;
+	},
+	10,
+	3
+);
 
 /* -------------------------------------------------------------------------
  * Settings

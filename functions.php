@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FLEURISTE_VERSION', '1.36.2' );
+define( 'FLEURISTE_VERSION', '1.36.3' );
 
 /**
  * Theme setup.
@@ -197,6 +197,7 @@ if ( class_exists( 'WooCommerce' ) ) {
 	require_once get_theme_file_path( 'inc/invoices.php' );
 	require_once get_theme_file_path( 'inc/vat.php' );
 	require_once get_theme_file_path( 'inc/mail-from.php' );
+	require_once get_theme_file_path( 'inc/order-emails.php' );
 	require_once get_theme_file_path( 'inc/juice.php' );
 	require_once get_theme_file_path( 'inc/catalog-mode.php' );
 	require_once get_theme_file_path( 'inc/honest-content.php' );
