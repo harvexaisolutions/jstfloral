@@ -57,6 +57,9 @@ function fleuriste_company() {
 			'legal_name'     => '',
 			'brn'            => '',
 			'vat'            => '',
+			// Until the owner saves Shop details, follow WooCommerce's own tax switch.
+			'vat_on'         => 'yes' === get_option( 'woocommerce_calc_taxes' ) ? 'yes' : '',
+			'vat_rate'       => '15',
 			'street'         => '',
 			'town'           => '',
 			'region'         => '',
@@ -81,6 +84,8 @@ function fleuriste_company() {
 	);
 	// The shop name is the site title (Settings → General), the logo is the site logo:
 	// one place each, edited on Shop settings → Shop details.
+	// The VAT number is printed only while the business charges VAT.
+	$c['vat_shown']    = 'yes' === $c['vat_on'] ? trim( (string) $c['vat'] ) : '';
 	$c['trading_name'] = get_bloginfo( 'name' );
 	$site_logo         = (int) get_theme_mod( 'custom_logo' );
 	$c['logo_id']      = $site_logo ? $site_logo : (int) $c['logo_id'];
@@ -140,6 +145,8 @@ add_action(
 				'legal_name'     => $text( 'legal_name' ),
 				'brn'            => strtoupper( $text( 'brn' ) ),
 				'vat'            => $text( 'vat' ),
+				'vat_on'         => empty( $in['vat_on'] ) ? '' : 'yes',
+				'vat_rate'       => (string) max( 0, min( 100, (float) str_replace( ',', '.', $text( 'vat_rate' ) ) ) ),
 				'street'         => $text( 'street' ),
 				'town'           => $text( 'town' ),
 				'region'         => $text( 'region' ),
@@ -172,6 +179,7 @@ add_action(
 		if ( function_exists( 'fleuriste_dl_sync' ) ) {
 			fleuriste_dl_sync(); // Pickup address follows the shop address.
 		}
+		fleuriste_vat_sync(); // WooCommerce's tax settings follow the VAT switch.
 		wp_safe_redirect( admin_url( 'admin.php?page=fleuriste-company&saved=1' ) );
 		exit;
 	}
@@ -268,7 +276,17 @@ function fleuriste_company_page() {
 				<?php
 				$field( 'legal_name', __( 'Official company name (optional)', 'fleuriste' ), $c['legal_name'], __( 'The registered name if different, e.g. JST Trading Ltd. Shown as "… is a trading name of …".', 'fleuriste' ) );
 				$field( 'brn', __( 'BRN', 'fleuriste' ), $c['brn'], __( 'Business Registration Number, e.g. C07012345.', 'fleuriste' ) );
-				$field( 'vat', __( 'VAT registration number (optional)', 'fleuriste' ), $c['vat'], __( 'Only if the business is VAT-registered.', 'fleuriste' ) );
+				?>
+				<tr><th scope="row"><?php esc_html_e( 'VAT', 'fleuriste' ); ?></th><td>
+					<label><input type="checkbox" name="vat_on" value="yes" id="fl-co-vat-on" <?php checked( 'yes', $c['vat_on'] ); ?>> <?php esc_html_e( 'The business is VAT-registered and charges VAT', 'fleuriste' ); ?></label>
+					<p class="description"><?php esc_html_e( 'On: prices include VAT, and the VAT amount is shown separately in the basket, at checkout, in emails and on invoices. Off: nothing about tax is shown anywhere.', 'fleuriste' ); ?></p>
+				</td></tr>
+				<tr class="fl-co-vat"><th scope="row"><label for="fl-co-vat-rate"><?php esc_html_e( 'VAT rate', 'fleuriste' ); ?></label></th><td>
+					<input type="number" step="0.01" min="0" max="100" id="fl-co-vat-rate" name="vat_rate" value="<?php echo esc_attr( $c['vat_rate'] ); ?>" class="small-text"> %
+					<p class="description"><?php esc_html_e( 'Mauritius: 15%. Your product prices already include it.', 'fleuriste' ); ?></p>
+				</td></tr>
+				<?php
+				$field( 'vat', __( 'VAT registration number', 'fleuriste' ), $c['vat'], __( 'Printed on invoices and receipts while VAT is on.', 'fleuriste' ) );
 				?>
 			</table>
 
@@ -326,6 +344,17 @@ function fleuriste_company_page() {
 		</form>
 	</div>
 	<style>.fl-co{max-width:900px}.fl-co__where{background:#fff;border-left:4px solid #9e4f63;padding:10px 14px;margin:12px 0 6px}.fl-co__logo img{max-width:220px;max-height:90px;display:block;margin:0 0 8px;border:1px solid #dcdcde;padding:6px;background:#fff}.fl-co label{margin-right:12px}</style>
+	<script>
+	( function () {
+		var on = document.getElementById( 'fl-co-vat-on' );
+		if ( ! on ) { return; }
+		var num = document.querySelector( '[name=vat]' );
+		var rows = Array.prototype.slice.call( document.querySelectorAll( '.fl-co-vat' ) );
+		if ( num ) { rows.push( num.closest( 'tr' ) ); }
+		var sync = function () { rows.forEach( function ( r ) { r.hidden = ! on.checked; } ); };
+		on.addEventListener( 'change', sync ); sync();
+	} )();
+	</script>
 	<script>
 	( function () {
 		document.querySelectorAll( '.fl-co-pick' ).forEach( function ( pick ) {
@@ -482,9 +511,9 @@ function fleuriste_doc_pdf( $order, $type, $preview = false ) {
 		/* translators: %s: business registration number */
 		$legal[] = sprintf( __( 'BRN: %s', 'fleuriste' ), $c['brn'] );
 	}
-	if ( $c['vat'] ) {
+	if ( $c['vat_shown'] ) {
 		/* translators: %s: VAT number */
-		$legal[] = sprintf( __( 'VAT No: %s', 'fleuriste' ), $c['vat'] );
+		$legal[] = sprintf( __( 'VAT No: %s', 'fleuriste' ), $c['vat_shown'] );
 	}
 	if ( $legal ) {
 		$company[] = array( implode( '   ', $legal ), true );
@@ -706,9 +735,9 @@ function fleuriste_doc_pdf( $order, $type, $preview = false ) {
 		/* translators: %s: BRN */
 		$parts[] = sprintf( __( 'BRN %s', 'fleuriste' ), $c['brn'] );
 	}
-	if ( $c['vat'] ) {
+	if ( $c['vat_shown'] ) {
 		/* translators: %s: VAT number */
-		$parts[] = sprintf( __( 'VAT No %s', 'fleuriste' ), $c['vat'] );
+		$parts[] = sprintf( __( 'VAT No %s', 'fleuriste' ), $c['vat_shown'] );
 	}
 	if ( $c['website'] ) {
 		$parts[] = preg_replace( '#^https?://|/$#', '', $c['website'] );
@@ -1023,9 +1052,9 @@ function fleuriste_legal_lines() {
 		/* translators: %s: business registration number */
 		$ids[] = sprintf( __( 'BRN: %s', 'fleuriste' ), $c['brn'] );
 	}
-	if ( $c['vat'] ) {
+	if ( $c['vat_shown'] ) {
 		/* translators: %s: VAT number */
-		$ids[] = sprintf( __( 'VAT No: %s', 'fleuriste' ), $c['vat'] );
+		$ids[] = sprintf( __( 'VAT No: %s', 'fleuriste' ), $c['vat_shown'] );
 	}
 	if ( $ids ) {
 		$lines[] = implode( ' · ', $ids );
@@ -1093,16 +1122,16 @@ add_action(
 		if ( $c['legal_name'] && strcasecmp( $c['legal_name'], $c['trading_name'] ) ) {
 			/* translators: 1: trading name, 2: company name */
 			$parts[] = sprintf( __( '%1$s is a trading name of %2$s', 'fleuriste' ), $c['trading_name'], $c['legal_name'] );
-		} elseif ( $c['brn'] || $c['vat'] ) {
+		} elseif ( $c['brn'] || $c['vat_shown'] ) {
 			$parts[] = $c['trading_name'];
 		}
 		if ( $c['brn'] ) {
 			/* translators: %s: BRN */
 			$parts[] = sprintf( __( 'BRN %s', 'fleuriste' ), $c['brn'] );
 		}
-		if ( $c['vat'] ) {
+		if ( $c['vat_shown'] ) {
 			/* translators: %s: VAT number */
-			$parts[] = sprintf( __( 'VAT No %s', 'fleuriste' ), $c['vat'] );
+			$parts[] = sprintf( __( 'VAT No %s', 'fleuriste' ), $c['vat_shown'] );
 		}
 		if ( $parts ) {
 			echo '<div class="wcdn-legal-footer" style="margin-top:10px;font-size:8.5pt;color:#666;text-align:center">' . esc_html( implode( ' · ', $parts ) ) . '</div>';
