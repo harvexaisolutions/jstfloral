@@ -815,3 +815,87 @@
 	.woocommerce div.product div.images .woocommerce-product-gallery__image img.wp-post-image,
 	.woocommerce div.product div.images .woocommerce-product-gallery__image > a > img { max-height: 66vh; }
 }
+
+/* Cart: the quantity is a box you can type in, with − and + either side */
+.wc-block-cart .wc-block-components-quantity-selector {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	width: auto;
+	border: 0 !important;
+	background: transparent;
+	box-shadow: none;
+}
+.wc-block-cart .wc-block-components-quantity-selector::after { display: none !important; }
+.wc-block-cart .wc-block-components-quantity-selector input.wc-block-components-quantity-selector__input {
+	order: 2;
+	width: 3.6rem;
+	min-width: 3.6rem;
+	height: 2.6rem;
+	border: 1px solid #bfaeb0 !important;
+	border-radius: 8px;
+	background: #fff;
+	text-align: center;
+	font-weight: 600;
+	color: var(--fl-ink);
+	cursor: text;
+	box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+.wc-block-cart .wc-block-components-quantity-selector input.wc-block-components-quantity-selector__input:hover { border-color: var(--fl-rose) !important; }
+.wc-block-cart .wc-block-components-quantity-selector input.wc-block-components-quantity-selector__input:focus { border-color: var(--fl-rose) !important; outline: 2px solid color-mix(in srgb, var(--fl-rose) 25%, transparent); outline-offset: 1px; }
+.wc-block-cart .wc-block-components-quantity-selector__button--minus { order: 1; }
+.wc-block-cart .wc-block-components-quantity-selector__button--plus { order: 3; }
+.wc-block-cart .wc-block-components-quantity-selector .wc-block-components-quantity-selector__button {
+	width: 2.1rem;
+	min-width: 2.1rem;
+	height: 2.1rem;
+	border: 1px solid var(--fl-line) !important;
+	border-radius: 50%;
+	background: #fff;
+	color: var(--fl-ink);
+	opacity: 1;
+	font-size: 1.1rem;
+	line-height: 1;
+	padding: 0;
+}
+.wc-block-cart .wc-block-components-quantity-selector .wc-block-components-quantity-selector__button:hover:not(:disabled) { border-color: var(--fl-rose) !important; color: var(--fl-rose); }
+.wc-block-cart .wc-block-components-quantity-selector .wc-block-components-quantity-selector__button:disabled { opacity: 0.4; }
+
+/* Pickup chosen: no delivery address under the delivery line in the totals */
+.fl-is-pickup .wc-block-components-totals-shipping__collaterals,
+.fl-is-pickup .wc-block-components-totals-shipping .wc-block-components-shipping-address,
+.fl-is-pickup .wc-block-components-totals-shipping__change-address__link { display: none !important; }
+
+/* Checkout header: the logo instead of the shop name */
+.fl-logo--checkout { margin: 0; }
+.fl-logo--checkout a { height: 88px; overflow: hidden; }
+.fl-logo--checkout .fl-logo__img { height: calc(88px / var(--fl-logo-crop, 1)); }
+@media (max-width: 600px) {
+	.fl-logo--checkout a { height: 56px; }
+	.fl-logo--checkout .fl-logo__img { height: calc(56px / var(--fl-logo-crop, 1)); }
+}
+
+/* Pay by Juice (order confirmation and My Account) */
+.fl-juice { border: 2px solid var(--fl-rose); border-radius: 18px; background: #fbf4f5; padding: clamp(1rem, 3vw, 1.6rem) clamp(1.1rem, 3vw, 1.8rem); margin: 0 0 2rem; }
+.fl-juice__title { margin: 0 0 0.35rem; font-size: 1.5rem; }
+.fl-juice__intro { margin: 0 0 1rem; }
+.fl-juice__table { border-collapse: collapse; margin: 0 0 1rem; }
+.fl-juice__table th { text-align: left; font-weight: 400; color: var(--fl-muted, #6b5b5e); padding: 0.3rem 1.25rem 0.3rem 0; vertical-align: top; border: 0; }
+.fl-juice__table td { padding: 0.3rem 0; border: 0; }
+.fl-juice__wa { margin: 0; }
+.fl-juice__btn { display: inline-block; margin-left: 0.4rem; padding: 0.55em 1.2em; border-radius: 999px; background: #25d366; color: #fff !important; text-decoration: none !important; font-weight: 600; }
+.fl-juice__btn:hover { background: #1da851; }
+
+/* Juice at checkout */
+.fl-juice-pay ol { margin: 0.4rem 0 1rem; padding-left: 1.2rem; line-height: 1.7; }
+.fl-juice-pay .fl-juice__number, .fl-juice-pay .fl-juice__code { letter-spacing: 0.04em; }
+.fl-juice-pay .fl-juice__code { background: #fff; border: 1px dashed var(--fl-rose); border-radius: 6px; padding: 0.05em 0.45em; }
+.fl-juice-field { margin-top: 0.9rem !important; }
+.fl-juice-help { margin: 0.3rem 0 0; font-size: 0.85em; opacity: 0.75; }
+
+/* View-only shop (Shop settings → Online ordering) */
+.fl-vo { margin: 24px 0; padding: 20px; border: 1px solid #EBDCDD; border-radius: 14px; background: #FBF6F6; }
+.fl-vo__msg { margin: 0 0 14px; }
+.fl-vo__btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.fl-vo__btn.wp-element-button { text-decoration: none; }
+.fl-vo__btn.is-outline { background: transparent; color: var(--wp--preset--color--primary); border: 1px solid currentColor; }

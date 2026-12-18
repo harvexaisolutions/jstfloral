@@ -1396,3 +1396,14 @@ function fleuriste_report_fulfilled_pdf( $period ) {
 	}
 	return $pdf->build( get_bloginfo( 'name' ) . ' – ' . $title . ' – ' . $period['label'] );
 }
+
+// Shop managers can see Reports. Some role plugins drop this capability from the role, so put it back.
+add_action(
+	'init',
+	function () {
+		$role = get_role( 'shop_manager' );
+		if ( $role && ! $role->has_cap( 'view_woocommerce_reports' ) ) {
+			$role->add_cap( 'view_woocommerce_reports' );
+		}
+	}
+);

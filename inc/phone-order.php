@@ -333,7 +333,9 @@ function fleuriste_phone_order_page() {
 						<label><?php esc_html_e( 'First name', 'fleuriste' ); ?><input type="text" name="b_first" id="fl-b-first" required></label>
 						<label><?php esc_html_e( 'Last name', 'fleuriste' ); ?><input type="text" name="b_last" id="fl-b-last"></label>
 					</div>
+					<?php if ( function_exists( 'fleuriste_buyer_wa_optin_on' ) && fleuriste_buyer_wa_optin_on() ) : ?>
 					<label class="fl-po__check"><input type="checkbox" name="b_whatsapp" value="1"> <?php esc_html_e( 'Buyer wants updates on WhatsApp', 'fleuriste' ); ?></label>
+					<?php endif; ?>
 				</section>
 
 				<section class="fl-po__card">
@@ -708,7 +710,7 @@ function fleuriste_phone_order_page() {
 		if ( pre ) {
 			var set = function ( sel, v ) { var el = form.querySelector( sel ); if ( el && v !== null && v !== undefined ) { el.value = v; } };
 			set( '[name=b_first]', pre.b_first ); set( '[name=b_last]', pre.b_last ); set( '[name=b_phone]', pre.b_phone ); set( '[name=b_email]', pre.b_email );
-			form.querySelector( '[name=b_whatsapp]' ).checked = pre.b_wa;
+			if ( form.querySelector( '[name=b_whatsapp]' ) ) { form.querySelector( '[name=b_whatsapp]' ).checked = pre.b_wa; }
 			same.checked = pre.same; document.getElementById( 'fl-recipient' ).hidden = pre.same;
 			set( '[name=r_first]', pre.r_first ); set( '[name=r_last]', pre.r_last ); set( '[name=r_address]', pre.r_address ); set( '[name=r_city]', pre.r_city ); set( '[name=r_state]', pre.r_state ); set( '[name=r_phone]', pre.r_phone );
 			form.querySelector( '[name=anonymous]' ).checked = pre.anon;
@@ -1086,7 +1088,7 @@ add_action(
 		}
 		if ( ! empty( $post['b_whatsapp'] ) ) {
 			$order->update_meta_data( '_wc_other/fleuriste/whatsapp-updates', '1' );
-		} else {
+		} elseif ( function_exists( 'fleuriste_buyer_wa_optin_on' ) && fleuriste_buyer_wa_optin_on() ) {
 			$order->delete_meta_data( '_wc_other/fleuriste/whatsapp-updates' );
 		}
 		// No delivery on a main order = the customer collects at the shop.

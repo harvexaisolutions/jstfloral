@@ -67,6 +67,7 @@ function fleuriste_company() {
 			'hours'          => "Mon–Sat 8AM – 6PM\nSun 9AM – 1PM",
 			'website'        => home_url( '/' ),
 			'logo_id'        => 0,
+			'header_logo_id' => 0,
 			'invoice_title'  => __( 'Invoice', 'fleuriste' ),
 			'receipt_title'  => __( 'Receipt', 'fleuriste' ),
 			'inv_prefix'     => 'INV-',
@@ -149,6 +150,7 @@ add_action(
 				'hours'          => $area( 'hours' ),
 				'website'        => isset( $in['website'] ) ? esc_url_raw( $in['website'] ) : '',
 				'logo_id'        => $logo_id,
+				'header_logo_id' => isset( $in['header_logo_id'] ) ? absint( $in['header_logo_id'] ) : 0,
 				'invoice_title'  => $text( 'invoice_title' ),
 				'receipt_title'  => $text( 'receipt_title' ),
 				'inv_prefix'     => $text( 'inv_prefix' ),
@@ -181,7 +183,8 @@ add_action(
 function fleuriste_company_page() {
 	wp_enqueue_media();
 	$c    = fleuriste_company();
-	$logo = $c['logo_id'] ? wp_get_attachment_image_url( $c['logo_id'], 'medium' ) : '';
+	$logo  = $c['logo_id'] ? wp_get_attachment_image_url( $c['logo_id'], 'medium' ) : '';
+	$hlogo = $c['header_logo_id'] ? wp_get_attachment_image_url( $c['header_logo_id'], 'medium' ) : '';
 	// A recent order to preview the documents with.
 	$sample = wc_get_orders(
 		array(
@@ -222,7 +225,7 @@ function fleuriste_company_page() {
 			<h2><?php esc_html_e( 'Your shop', 'fleuriste' ); ?></h2>
 			<table class="form-table" role="presentation">
 				<?php
-				$field( 'trading_name', __( 'Shop name', 'fleuriste' ), $c['trading_name'], __( 'The name customers know, e.g. JST Flowers. Also the site title.', 'fleuriste' ) );
+				$field( 'trading_name', __( 'Shop name', 'fleuriste' ), $c['trading_name'], __( 'The name customers know, e.g. JST Floral. Also the site title.', 'fleuriste' ) );
 				$field( 'street', __( 'Street address', 'fleuriste' ), $c['street'], __( 'e.g. 9 Bourbon Street', 'fleuriste' ) );
 				$field( 'town', __( 'Town', 'fleuriste' ), $c['town'], __( 'e.g. Port Louis', 'fleuriste' ) );
 				$regions = function_exists( 'fleuriste_dl_regions' ) ? fleuriste_dl_regions() : array();
@@ -246,10 +249,17 @@ function fleuriste_company_page() {
 				<?php $field( 'website', __( 'Website', 'fleuriste' ), $c['website'], '', 'url' ); ?>
 				<tr><th scope="row"><?php esc_html_e( 'Logo', 'fleuriste' ); ?></th><td>
 					<div class="fl-co__logo"><img src="<?php echo esc_url( $logo ); ?>" alt=""<?php echo $logo ? '' : ' hidden'; ?>></div>
-					<input type="hidden" name="logo_id" id="fl-co-logo" value="<?php echo (int) $c['logo_id']; ?>">
-					<button type="button" class="button" id="fl-co-logo-pick"><?php esc_html_e( 'Choose logo', 'fleuriste' ); ?></button>
-					<button type="button" class="button-link button-link-delete" id="fl-co-logo-clear"<?php echo $logo ? '' : ' hidden'; ?>><?php esc_html_e( 'Remove', 'fleuriste' ); ?></button>
-					<p class="description"><?php esc_html_e( 'Header, footer, invoices and receipts. Without a logo the shop name is shown.', 'fleuriste' ); ?></p>
+					<input type="hidden" name="logo_id" value="<?php echo (int) $c['logo_id']; ?>">
+					<button type="button" class="button fl-co-pick"><?php esc_html_e( 'Choose logo', 'fleuriste' ); ?></button>
+					<button type="button" class="button-link button-link-delete fl-co-clear"<?php echo $logo ? '' : ' hidden'; ?>><?php esc_html_e( 'Remove', 'fleuriste' ); ?></button>
+					<p class="description"><?php esc_html_e( 'The full logo (e.g. with "Since 2014"). Footer, invoices and receipts – and the header if no header logo is chosen below. Without a logo the shop name is shown.', 'fleuriste' ); ?></p>
+				</td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'Header logo (optional)', 'fleuriste' ); ?></th><td>
+					<div class="fl-co__logo"><img src="<?php echo esc_url( $hlogo ); ?>" alt=""<?php echo $hlogo ? '' : ' hidden'; ?>></div>
+					<input type="hidden" name="header_logo_id" value="<?php echo (int) $c['header_logo_id']; ?>">
+					<button type="button" class="button fl-co-pick"><?php esc_html_e( 'Choose header logo', 'fleuriste' ); ?></button>
+					<button type="button" class="button-link button-link-delete fl-co-clear"<?php echo $hlogo ? '' : ' hidden'; ?>><?php esc_html_e( 'Remove', 'fleuriste' ); ?></button>
+					<p class="description"><?php esc_html_e( 'A simpler version for the top of every page and the checkout, e.g. without "Since 2014".', 'fleuriste' ); ?></p>
 				</td></tr>
 			</table>
 
@@ -318,19 +328,20 @@ function fleuriste_company_page() {
 	<style>.fl-co{max-width:900px}.fl-co__where{background:#fff;border-left:4px solid #9e4f63;padding:10px 14px;margin:12px 0 6px}.fl-co__logo img{max-width:220px;max-height:90px;display:block;margin:0 0 8px;border:1px solid #dcdcde;padding:6px;background:#fff}.fl-co label{margin-right:12px}</style>
 	<script>
 	( function () {
-		var pick = document.getElementById( 'fl-co-logo-pick' ), clear = document.getElementById( 'fl-co-logo-clear' );
-		var input = document.getElementById( 'fl-co-logo' ), img = document.querySelector( '.fl-co__logo img' ), frame;
-		pick.addEventListener( 'click', function () {
-			if ( ! frame ) {
-				frame = wp.media( { title: <?php echo wp_json_encode( __( 'Choose a logo', 'fleuriste' ) ); ?>, library: { type: 'image' }, multiple: false } );
-				frame.on( 'select', function () {
-					var a = frame.state().get( 'selection' ).first().toJSON();
-					input.value = a.id; img.src = ( a.sizes && a.sizes.medium ? a.sizes.medium.url : a.url ); img.hidden = false; clear.hidden = false;
-				} );
-			}
-			frame.open();
+		document.querySelectorAll( '.fl-co-pick' ).forEach( function ( pick ) {
+			var td = pick.closest( 'td' ), input = td.querySelector( 'input[type=hidden]' ), img = td.querySelector( 'img' ), clear = td.querySelector( '.fl-co-clear' ), frame;
+			pick.addEventListener( 'click', function () {
+				if ( ! frame ) {
+					frame = wp.media( { title: pick.textContent, library: { type: 'image' }, multiple: false } );
+					frame.on( 'select', function () {
+						var a = frame.state().get( 'selection' ).first().toJSON();
+						input.value = a.id; img.src = ( a.sizes && a.sizes.medium ? a.sizes.medium.url : a.url ); img.hidden = false; clear.hidden = false;
+					} );
+				}
+				frame.open();
+			} );
+			clear.addEventListener( 'click', function () { input.value = 0; img.hidden = true; clear.hidden = true; } );
 		} );
-		clear.addEventListener( 'click', function () { input.value = 0; img.hidden = true; clear.hidden = true; } );
 	} )();
 	</script>
 	<?php
@@ -1096,5 +1107,111 @@ add_action(
 		if ( $parts ) {
 			echo '<div class="wcdn-legal-footer" style="margin-top:10px;font-size:8.5pt;color:#666;text-align:center">' . esc_html( implode( ' · ', $parts ) ) . '</div>';
 		}
+	}
+);
+
+/* -------------------------------------------------------------------------
+ * Invoice printing plugin: the shop's name, logo, address, phone and email
+ * always come from Shop settings → Shop details
+ * ---------------------------------------------------------------------- */
+
+/**
+ * The shop's details in the form the invoice plugin uses.
+ *
+ * @return array name, logo (URL), logo_path, address (HTML), phone, email.
+ */
+function fleuriste_wcdn_shop() {
+	$c     = fleuriste_company();
+	$lines = array_filter( array_map( 'trim', preg_split( '/\r\n|\r|\n/', (string) $c['address'] ) ) );
+	$file  = $c['logo_id'] ? get_attached_file( $c['logo_id'] ) : '';
+	return array(
+		'name'      => $c['trading_name'],
+		'logo'      => $c['logo_id'] ? (string) wp_get_attachment_url( $c['logo_id'] ) : '',
+		'logo_path' => $file ? $file : '',
+		'address'   => implode( '<br>', array_map( 'esc_html', $lines ) ),
+		'phone'     => (string) $c['phone'],
+		'email'     => (string) $c['email'],
+	);
+}
+
+add_filter(
+	'wcdn_shop_data',
+	function ( $shop ) {
+		return array_merge( (array) $shop, fleuriste_wcdn_shop() );
+	},
+	99
+);
+
+// Keep the plugin's own copy the same (its setup checklist reads it).
+add_action(
+	'admin_init',
+	function () {
+		if ( ! function_exists( 'fleuriste_wcdn_active' ) || ! fleuriste_wcdn_active() || ! defined( 'WCDN_SLUG' ) ) {
+			return;
+		}
+		$key      = WCDN_SLUG . '_settings';
+		$settings = get_option( $key, array() );
+		$settings = is_array( $settings ) ? $settings : array();
+		$shop     = fleuriste_wcdn_shop();
+		$want     = array(
+			'storeName'    => $shop['name'],
+			'storeLogo'    => fleuriste_company()['logo_id'] ? (string) fleuriste_company()['logo_id'] : '',
+			'storeAddress' => $shop['address'],
+			'phone'        => $shop['phone'],
+			'email'        => $shop['email'],
+		);
+		$changed = false;
+		foreach ( $want as $k => $v ) {
+			if ( ! isset( $settings[ $k ] ) || (string) $settings[ $k ] !== (string) $v ) {
+				$settings[ $k ] = $v;
+				$changed        = true;
+			}
+		}
+		if ( $changed ) {
+			update_option( $key, $settings );
+		}
+	}
+);
+
+// On the plugin's settings screen: hide its shop name / logo / address / contact boxes
+// and point to Shop details instead.
+add_action(
+	'admin_footer',
+	function () {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( ! isset( $_GET['page'] ) || 'wcdn_page' !== $_GET['page'] ) {
+			return;
+		}
+		$note = sprintf(
+			/* translators: %s: link to Shop details */
+			esc_html__( 'The shop name, logo, address, phone and email on invoices come from %s – change them there.', 'fleuriste' ),
+			'<a href="' . esc_url( admin_url( 'admin.php?page=fleuriste-company' ) ) . '">' . esc_html__( 'Shop settings → Shop details', 'fleuriste' ) . '</a>'
+		);
+		?>
+		<script>
+		( function () {
+			var hide = [ 'Store Identity', 'Store Information' ], note = <?php echo wp_json_encode( $note ); ?>;
+			function run() {
+				document.querySelectorAll( '.wcdn-card' ).forEach( function ( card ) {
+					var h = card.querySelector( '.wcdn-card-header h4' );
+					if ( ! h || hide.indexOf( h.textContent.trim() ) < 0 || card.dataset.flHidden ) {
+						return;
+					}
+					card.dataset.flHidden = '1';
+					card.style.display = 'none';
+					if ( ! document.querySelector( '.fl-wcdn-note' ) ) {
+						var p = document.createElement( 'div' );
+						p.className = 'notice notice-info inline fl-wcdn-note';
+						p.style.margin = '30px 0 0';
+						p.innerHTML = '<p>' + note + '</p>';
+						card.parentNode.insertBefore( p, card );
+					}
+				} );
+			}
+			new MutationObserver( run ).observe( document.body, { childList: true, subtree: true } );
+			run();
+		} )();
+		</script>
+		<?php
 	}
 );

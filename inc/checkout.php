@@ -41,14 +41,17 @@ add_action(
 			return;
 		}
 		$labels = fleuriste_checkout_labels();
-		woocommerce_register_additional_checkout_field(
-			array(
-				'id'       => 'fleuriste/send-anonymously',
-				'label'    => $labels['anonymous'],
-				'location' => 'order',
-				'type'     => 'checkbox',
-			)
+		$field  = array(
+			'id'       => 'fleuriste/send-anonymously',
+			'label'    => $labels['anonymous'],
+			'location' => 'order',
+			'type'     => 'checkbox',
 		);
+		// Only for delivery: hidden when the customer picks up the flowers themselves.
+		if ( function_exists( 'fleuriste_dc_rule' ) && function_exists( 'fleuriste_dl_pickup_on' ) && fleuriste_dl_pickup_on() ) {
+			$field['hidden'] = fleuriste_dc_rule( true );
+		}
+		woocommerce_register_additional_checkout_field( $field );
 	}
 );
 
@@ -312,4 +315,44 @@ add_filter(
 		return $fields;
 	},
 	99
+);
+
+/* -------------------------------------------------------------------------
+ * Pickup: no delivery address in the totals, on the order or in emails
+ * ---------------------------------------------------------------------- */
+
+// A pickup order has no delivery address (thank-you page, My Account, emails).
+add_filter(
+	'woocommerce_order_hide_shipping_address',
+	function ( $methods ) {
+		return array_unique( array_merge( (array) $methods, array( 'local_pickup', 'pickup_location' ) ) );
+	}
+);
+
+// Pickup orders: "send anonymously" only applies to deliveries.
+add_action(
+	'woocommerce_store_api_checkout_order_processed',
+	function ( $order ) {
+		if ( function_exists( 'fleuriste_order_is_pickup' ) && fleuriste_order_is_pickup( $order ) && $order->get_meta( '_wc_other/fleuriste/send-anonymously' ) ) {
+			$order->delete_meta_data( '_wc_other/fleuriste/send-anonymously' );
+			$order->save();
+		}
+	},
+	20
+);
+
+// Cart and checkout: mark the page while pickup is chosen, so the totals hide the delivery address.
+add_action(
+	'wp_enqueue_scripts',
+	function () {
+		if ( ! function_exists( 'is_cart' ) || ! ( is_cart() || ( is_checkout() && ! is_order_received_page() ) ) ) {
+			return;
+		}
+		wp_register_script( 'fleuriste-pickup-flag', '', array( 'wp-data' ), FLEURISTE_VERSION, true );
+		wp_enqueue_script( 'fleuriste-pickup-flag' );
+		wp_add_inline_script(
+			'fleuriste-pickup-flag',
+			'(function(){function upd(){var d=window.wp&&wp.data;if(!d)return;var pick=false,c=d.select("wc/store/cart"),k=d.select("wc/store/checkout");if(k&&k.prefersCollection&&k.prefersCollection())pick=true;var data=c&&c.getCartData?c.getCartData():null;(data&&data.shippingRates||[]).forEach(function(p){(p.shipping_rates||[]).forEach(function(r){if(r.selected&&/^(pickup_location|local_pickup)/.test(r.method_id))pick=true;});});document.body.classList.toggle("fl-is-pickup",pick);}var n=0,t=setInterval(function(){if(window.wp&&wp.data&&wp.data.select("wc/store/cart")){clearInterval(t);wp.data.subscribe(upd);upd();}else if(++n>200){clearInterval(t);}},100);})();'
+		);
+	}
 );

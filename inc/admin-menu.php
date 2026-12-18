@@ -65,6 +65,9 @@ add_action(
 
 		add_menu_page( __( 'Shop settings', 'fleuriste' ), __( 'Shop settings', 'fleuriste' ), 'manage_woocommerce', 'fleuriste-company', 'fleuriste_company_page', 'dashicons-store', '55.6' );
 		add_submenu_page( 'fleuriste-company', __( 'Shop details', 'fleuriste' ), __( 'Shop details', 'fleuriste' ), 'manage_woocommerce', 'fleuriste-company', 'fleuriste_company_page' );
+		if ( function_exists( 'fleuriste_ordering_page' ) ) {
+			add_submenu_page( 'fleuriste-company', __( 'Online ordering', 'fleuriste' ), __( 'Online ordering', 'fleuriste' ), 'manage_woocommerce', 'fleuriste-ordering', 'fleuriste_ordering_page' );
+		}
 		foreach ( fleuriste_settings_links() as $slug => $link ) {
 			add_submenu_page( 'fleuriste-company', $link[0], $link[0], $link[1], $slug );
 		}

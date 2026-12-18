@@ -1,10 +1,7 @@
 ---
-# cPanel deploys the theme here when you click "Deploy HEAD Commit".
-# Change the DEPLOYPATH line to your test site's folder (see cPanel → Domains → Document Root),
-# keeping /wp-content/themes/fleuriste/ at the end.
+# cPanel deploys the theme when you click "Deploy HEAD Commit".
+# It finds the live site by itself: jstfloral.mu's folder first (after cPanel's
+# "Replace with a registered domain"), then public_html, then the old test folder.
 deployment:
   tasks:
-    - export DEPLOYPATH=/home/jstflora/careful-silver-eel.102-222-107-11.cpanel.site/wp-content/themes/fleuriste/
-    - /bin/mkdir -p $DEPLOYPATH
-    - /bin/cp -R assets inc parts patterns styles templates $DEPLOYPATH
-    - /bin/cp functions.php style.css theme.json screenshot.png readme.txt $DEPLOYPATH
+    - export SITE=/home/jstflora/careful-silver-eel.102-222-107-11.cpanel.site; for d in /home/jstflora/jstfloral.mu /home/jstflora/public_html/jstfloral.mu /home/jstflora/public_html; do if [ -f "$d/wp-config.php" ]; then SITE=$d; break; fi; done; export DEPLOYPATH=$SITE/wp-content/themes/fleuriste/; /bin/mkdir -p $DEPLOYPATH; /bin/cp -R assets inc parts patterns styles templates $DEPLOYPATH; /bin/cp functions.php style.css theme.json screenshot.png readme.txt $DEPLOYPATH; echo "Deployed to $DEPLOYPATH"

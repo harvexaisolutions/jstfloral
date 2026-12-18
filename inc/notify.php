@@ -106,7 +106,8 @@ add_action(
 </style>
 </head>
 <body>
-	<header class="t-head"><a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="t-logo"><?php echo esc_html( $shop ); ?></a></header>
+	<?php $logo = function_exists( 'fleuriste_footer_logo_url' ) ? fleuriste_footer_logo_url() : ''; ?>
+	<header class="t-head"><a href="<?php echo esc_url( home_url( '/' ) ); ?>" class="t-logo<?php echo $logo ? ' t-logo--img' : ''; ?>"><?php echo $logo ? '<img src="' . esc_url( $logo ) . '" alt="' . esc_attr( $shop ) . '">' : esc_html( $shop ); ?></a></header>
 	<main class="t-main">
 		<p class="t-eyebrow"><?php esc_html_e( 'Track your order', 'fleuriste' ); ?></p>
 		<h1><?php echo esc_html( sprintf( /* translators: %s: order number */ __( 'Order #%s', 'fleuriste' ), $order->get_order_number() ) ); ?></h1>
@@ -217,7 +218,7 @@ add_filter(
 add_action(
 	'woocommerce_init',
 	function () {
-		if ( function_exists( 'woocommerce_register_additional_checkout_field' ) ) {
+		if ( function_exists( 'woocommerce_register_additional_checkout_field' ) && fleuriste_buyer_wa_optin_on() ) {
 			woocommerce_register_additional_checkout_field(
 				array(
 					'id'       => 'fleuriste/whatsapp-updates',
@@ -231,13 +232,25 @@ add_action(
 );
 
 /**
- * Did the buyer ask for WhatsApp updates?
+ * Is the checkout option "Send me order updates on WhatsApp" switched on
+ * (Shop settings → WhatsApp alerts → Buyer updates)?
+ *
+ * @return bool
+ */
+function fleuriste_buyer_wa_optin_on() {
+	$s = function_exists( 'fleuriste_wa_settings' ) ? fleuriste_wa_settings() : array();
+	return ! empty( $s['buyer_optin'] );
+}
+
+/**
+ * Did the buyer ask for WhatsApp updates? Always no while the option is off.
+ *
  *
  * @param WC_Order $order Order.
  * @return bool
  */
 function fleuriste_buyer_wants_whatsapp( $order ) {
-	return (bool) $order->get_meta( '_wc_other/fleuriste/whatsapp-updates' );
+	return fleuriste_buyer_wa_optin_on() && (bool) $order->get_meta( '_wc_other/fleuriste/whatsapp-updates' );
 }
 
 /**

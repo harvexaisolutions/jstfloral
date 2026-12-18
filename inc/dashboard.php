@@ -223,6 +223,7 @@ function fleuriste_board_order_data( $order ) {
 		'address'   => implode( ', ', $address ),
 		'pickup'    => $pickup,
 		'sender'    => $order->get_formatted_billing_full_name(),
+		'juice'     => function_exists( 'fleuriste_juice_details' ) ? fleuriste_juice_details( $order ) : null,
 		's_phone'   => $order->get_billing_phone(),
 		'email'     => $order->get_billing_email(),
 		'anonymous' => (bool) $order->get_meta( '_wc_other/fleuriste/send-anonymously' ),
@@ -615,6 +616,10 @@ function fleuriste_board_html( $view, $driver = '', $q = '' ) {
 							<a href="<?php echo esc_url( $maps ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Map', 'fleuriste' ); ?></a>
 						<?php endif; ?>
 					</div>
+					<?php if ( ! empty( $o['juice'] ) ) : ?>
+						<div class="fl-label"><?php esc_html_e( 'Juice payment', 'fleuriste' ); ?></div>
+						<div><?php echo esc_html( $o['juice']['sender'] ); ?> · <?php esc_html_e( 'ref', 'fleuriste' ); ?> <strong><?php echo esc_html( $o['juice']['txn'] ); ?></strong> · <?php echo esc_html( $o['juice']['code'] ); ?></div>
+					<?php endif; ?>
 					<div class="fl-label"><?php esc_html_e( 'From', 'fleuriste' ); ?></div>
 					<div><?php echo esc_html( $o['sender'] ); ?><?php echo $o['anonymous'] ? ' <em>(' . esc_html__( 'don\'t reveal', 'fleuriste' ) . ')</em>' : ''; ?></div>
 					<div class="fl-links">
@@ -734,7 +739,7 @@ function fleuriste_cancel_reasons() {
  * @return bool
  */
 function fleuriste_paid_online( $order ) {
-	return $order->is_paid() && ! in_array( $order->get_payment_method(), array( 'cod', 'bacs', 'cheque', 'fleuriste_instore', '' ), true );
+	return $order->is_paid() && ! in_array( $order->get_payment_method(), array( 'cod', 'bacs', 'cheque', 'fleuriste_instore', 'fleuriste_juice', '' ), true );
 }
 
 /**

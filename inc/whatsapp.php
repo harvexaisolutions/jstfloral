@@ -40,6 +40,7 @@ function fleuriste_wa_settings() {
 			'meta_lang'  => 'en',
 			'cust_tpl'   => 'order_update',
 			'on_hold'    => 1,
+			'buyer_optin'=> 0, // Offer "Send me order updates on WhatsApp" at checkout.
 		)
 	);
 }
@@ -266,6 +267,7 @@ add_action(
 		$new = array(
 			'enabled'    => empty( $_POST['enabled'] ) ? 0 : 1,
 			'on_hold'    => empty( $_POST['on_hold'] ) ? 0 : 1,
+			'buyer_optin'=> empty( $_POST['buyer_optin'] ) ? 0 : 1,
 			'provider'   => 'meta',
 			'recipients' => isset( $_POST['recipients'] ) ? sanitize_textarea_field( wp_unslash( $_POST['recipients'] ) ) : '',
 			'meta_phone' => isset( $_POST['meta_phone'] ) ? preg_replace( '/\D/', '', wp_unslash( $_POST['meta_phone'] ) ) : '', // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
@@ -324,6 +326,11 @@ function fleuriste_wa_page() {
 					<td>
 						<textarea id="fl-wa-rec" name="recipients" rows="4" class="large-text code" placeholder="+230 5xxx xxxx"><?php echo esc_textarea( preg_replace( '/\s*\|.*$/m', '', (string) $s['recipients'] ) ); ?></textarea>
 						<p class="description"><?php esc_html_e( 'One number per line (the owner and any staff). Numbers without a country code are treated as Mauritian (+230).', 'fleuriste' ); ?></p>
+					</td></tr>
+				<tr><th scope="row"><?php esc_html_e( 'Buyer updates', 'fleuriste' ); ?></th>
+					<td>
+						<label><input type="checkbox" name="buyer_optin" value="1" <?php checked( $s['buyer_optin'] ); ?>> <?php esc_html_e( 'Show "Send me order updates on WhatsApp" at checkout', 'fleuriste' ); ?></label>
+						<p class="description"><?php esc_html_e( 'Leave this off until the WhatsApp Business Cloud API below is set up with a buyer updates template – without it, no message can be sent automatically. You can always message a buyer yourself with "Notify buyer" on the Orders & Deliveries board.', 'fleuriste' ); ?></p>
 					</td></tr>
 			</table>
 
