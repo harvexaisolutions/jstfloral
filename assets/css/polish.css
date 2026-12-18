@@ -1,0 +1,217 @@
+/* =========================================================================
+   Fleuriste – finishing touches
+   A lighter, more luxurious finish: fine gold details, softer product cards,
+   a hint of the tropics (fine-line palm fronds) and phone refinements.
+   Loaded after theme.css and woocommerce.css; delete this file to go back.
+   ========================================================================= */
+
+:root {
+	--fl-gold: var(--wp--preset--color--gold, #B8925A);
+	--fl-frond: url("../icons/frond.svg");
+}
+
+/* ----- Typography: no awkward one-word lines ----- */
+h1, h2, h3, .fl-hero__title, .wp-block-post-title { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+
+/* ----- Gold hairlines on the small labels above headings ----- */
+.fl-eyebrow::before,
+.has-text-align-center.fl-eyebrow::after { background: var(--fl-gold); opacity: 0.9; }
+
+/* ----- Header: a fine gold line underneath ----- */
+.fl-header { box-shadow: 0 1px 0 rgba(184, 146, 90, 0.22); }
+
+/* ----- Palm fronds (fine gold line art, very faint) ----- */
+.fl-hero::before,
+.fl-hero::after,
+.fl-about::after,
+.fl-page-head::before,
+.fl-page-head::after,
+.fl-footer::before {
+	content: "";
+	position: absolute;
+	z-index: 0;
+	pointer-events: none;
+	background: var(--fl-gold);
+	-webkit-mask: var(--fl-frond) center / contain no-repeat;
+	mask: var(--fl-frond) center / contain no-repeat;
+}
+.fl-hero > *, .fl-about > *, .fl-page-head > *, .fl-footer > * { position: relative; z-index: 1; }
+
+/* Hero: one frond rising from the bottom left, one dipping in at the top right */
+.fl-hero::before { width: 560px; height: 560px; left: -150px; bottom: -170px; opacity: 0.16; transform: rotate(-8deg); }
+.fl-hero::after { width: 380px; height: 380px; right: -120px; top: -150px; opacity: 0.1; transform: rotate(160deg); }
+/* Our story: a frond behind the text side */
+.fl-about { position: relative; overflow: hidden; }
+.fl-about::after { width: 520px; height: 520px; right: -170px; bottom: -150px; opacity: 0.11; transform: rotate(-20deg) scaleX(-1); }
+/* Page titles (Contact us, Delivery areas…): a frond on each side */
+.fl-page-head { position: relative; overflow: hidden; }
+.fl-page-head::before { width: 300px; height: 300px; left: max(-60px, calc(50% - 640px)); top: -40px; opacity: 0.16; transform: rotate(-30deg); }
+.fl-page-head::after { width: 300px; height: 300px; right: max(-60px, calc(50% - 640px)); top: -40px; opacity: 0.16; transform: rotate(30deg) scaleX(-1); }
+/* Footer: a large, barely-there frond */
+.fl-footer { position: relative; overflow: hidden; }
+.fl-footer::before { width: 620px; height: 620px; right: -200px; top: -180px; opacity: 0.07; transform: rotate(200deg); }
+
+@media (max-width: 781px) {
+	.fl-hero::before { width: 380px; height: 380px; left: -150px; bottom: -120px; opacity: 0.13; }
+	.fl-hero::after { width: 240px; height: 240px; right: -100px; top: -90px; }
+	.fl-about::after { width: 340px; height: 340px; right: -150px; bottom: -110px; }
+	.fl-page-head::before, .fl-page-head::after { width: 170px; height: 170px; top: -20px; opacity: 0.14; }
+	.fl-page-head::before { left: -70px; }
+	.fl-page-head::after { right: -70px; }
+	.fl-footer::before { width: 420px; height: 420px; right: -190px; top: -120px; }
+}
+
+/* ----- Buttons: a gentle lift on hover ----- */
+.wp-element-button,
+.wp-block-button__link,
+.woocommerce a.button,
+.woocommerce button.button {
+	transition: background-color var(--fl-ease), color var(--fl-ease), border-color var(--fl-ease), box-shadow var(--fl-ease), transform var(--fl-ease);
+}
+.wp-block-button:not(.is-style-outline) .wp-block-button__link:hover,
+.woocommerce button.button.alt:hover,
+.woocommerce .single_add_to_cart_button:hover {
+	box-shadow: 0 10px 24px -12px rgba(158, 79, 99, 0.65);
+	transform: translateY(-1px);
+}
+
+/* =========================================================================
+   Product cards: photo first, no box – like a florist's lookbook
+   ========================================================================= */
+.woocommerce ul.products li.product,
+.woocommerce-page ul.products li.product,
+.fl-products__grid ul.products li.product {
+	padding: 0 0 0.4rem;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none !important;
+	text-align: center;
+}
+.woocommerce ul.products li.product:hover { transform: none; }
+.woocommerce ul.products li.product a img,
+.fl-products__grid ul.products li.product a img {
+	aspect-ratio: 4 / 5;
+	border-radius: var(--fl-radius-m);
+	margin: 0 0 1rem;
+	box-shadow: 0 1px 0 rgba(43, 29, 33, 0.04);
+	transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 0.4s ease, filter 0.4s ease;
+}
+.woocommerce ul.products li.product:hover a img {
+	transform: translateY(-4px);
+	box-shadow: 0 22px 40px -24px rgba(43, 29, 33, 0.45);
+	filter: saturate(1.06);
+}
+.woocommerce ul.products li.product .woocommerce-loop-product__title,
+.fl-products__grid ul.products li.product .woocommerce-loop-product__title {
+	font-size: 1.32rem !important;
+	font-weight: 500;
+	padding: 0 4px !important;
+	margin: 0 0 0.3rem !important;
+}
+.woocommerce ul.products li.product .price,
+.fl-products__grid ul.products li.product .price {
+	padding: 0;
+	margin: 0 0 0.9rem;
+	font-size: 0.98rem;
+	font-weight: 500;
+	letter-spacing: 0.02em;
+}
+.woocommerce ul.products li.product .button,
+.fl-products__grid ul.products li.product .button {
+	align-self: center;
+	margin: auto 0 0 !important;
+	padding: 0.62em 1.5em !important;
+	background: transparent !important;
+	color: var(--fl-ink) !important;
+	border: 1px solid rgba(43, 29, 33, 0.22) !important;
+	font-size: 0.74rem !important;
+	font-weight: 500;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+.woocommerce ul.products li.product .button:hover,
+.fl-products__grid ul.products li.product .button:hover {
+	background: var(--fl-rose) !important;
+	border-color: var(--fl-rose) !important;
+	color: #fff !important;
+}
+/* Wider spacing between cards on big screens */
+@media (min-width: 783px) {
+	.woocommerce ul.products, .woocommerce-page ul.products { gap: 2.75rem 1.75rem; }
+	.fl-products__grid ul.products, .fl-products__grid .woocommerce ul.products { gap: 2.5rem 1.5rem; }
+}
+/* Phones: bigger photos, tighter text */
+@media (max-width: 782px) {
+	.woocommerce ul.products, .woocommerce-page ul.products,
+	.fl-products__grid ul.products, .fl-products__grid .woocommerce ul.products { gap: 1.75rem 0.85rem !important; }
+	.woocommerce ul.products li.product a img,
+	.fl-products__grid ul.products li.product a img { border-radius: 14px; margin-bottom: 0.7rem; }
+	.woocommerce ul.products li.product .woocommerce-loop-product__title,
+	.fl-products__grid ul.products li.product .woocommerce-loop-product__title { font-size: 1.12rem !important; line-height: 1.18; }
+	.woocommerce ul.products li.product .price,
+	.fl-products__grid ul.products li.product .price { font-size: 0.9rem; margin-bottom: 0.7rem; }
+	.woocommerce ul.products li.product .button,
+	.fl-products__grid ul.products li.product .button { padding: 0.55em 1.1em !important; font-size: 0.68rem !important; letter-spacing: 0.1em; }
+}
+
+/* Occasion tiles: a soft zoom on hover */
+.fl-tile { overflow: hidden; }
+.fl-tile img { transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.fl-tile:hover img { transform: scale(1.04); }
+
+/* =========================================================================
+   Product page
+   ========================================================================= */
+/* Reassurance cards: one per line on phones, icon beside the text */
+@media (max-width: 600px) {
+	.fl-product-perks { grid-template-columns: 1fr !important; gap: 0.75rem; }
+	.fl-perk { display: grid; grid-template-columns: 44px 1fr; column-gap: 0.9rem; align-items: start; padding: 1rem 1.1rem; }
+	.fl-perk__icon { width: 44px; height: 44px; margin: 0; grid-row: span 2; }
+	.fl-perk h3 { font-size: 1.15rem; margin: 0.1rem 0 0.15rem; }
+}
+
+/* =========================================================================
+   Footer
+   ========================================================================= */
+.fl-footer .fl-logo--image a {
+	background: #fbf7f4;
+	padding: 12px 16px;
+	border-radius: 16px;
+	box-shadow: 0 0 0 1px rgba(184, 146, 90, 0.35), 0 0 0 6px rgba(255, 255, 255, 0.04);
+}
+.fl-footer .fl-logo--image .fl-logo__img { height: 118px; }
+.fl-footer h6 { color: #F3E3C9; letter-spacing: 0.18em; }
+.fl-footer__bottom { border-top-color: rgba(184, 146, 90, 0.25); }
+@media (max-width: 781px) {
+	/* Phones: logo, text and icons all line up on the left */
+	.fl-footer .fl-logo--image { text-align: left; }
+	.fl-footer .fl-logo--image .fl-logo__img { height: 104px; }
+}
+
+/* =========================================================================
+   View-only shop (Shop settings → Online ordering)
+   ========================================================================= */
+.fl-vo__price {
+	font-family: var(--wp--preset--font-family--body);
+	font-size: 0.78rem !important;
+	font-weight: 500;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--fl-rose);
+}
+.summary .price .fl-vo__price,
+.summary a.fl-vo__price {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6em;
+	font-size: 0.85rem !important;
+	text-decoration: none !important;
+	border-bottom: 1px solid var(--fl-gold);
+	padding-bottom: 0.25em;
+}
+.summary a.fl-vo__price:hover { color: var(--fl-ink); }
+.fl-vo { border-color: rgba(184, 146, 90, 0.35); background: linear-gradient(180deg, #fff, #fbf6f4); }
+ul.products .price .fl-vo__price { font-size: 0.7rem !important; letter-spacing: 0.12em; line-height: 1.5; }
+@media (max-width: 782px) { ul.products .price .fl-vo__price { font-size: 0.6rem !important; letter-spacing: 0.08em; } }

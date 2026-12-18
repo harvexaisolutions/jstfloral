@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FLEURISTE_VERSION', '1.33.0' );
+define( 'FLEURISTE_VERSION', '1.34.0' );
 
 /**
  * Theme setup.
@@ -47,6 +47,8 @@ function fleuriste_enqueue() {
 	if ( class_exists( 'WooCommerce' ) ) {
 		wp_enqueue_style( 'fleuriste-woocommerce', get_theme_file_uri( 'assets/css/woocommerce.css' ), array( 'fleuriste' ), FLEURISTE_VERSION );
 	}
+	// Finishing touches (gold details, palm fronds, lookbook product cards), loaded last.
+	wp_enqueue_style( 'fleuriste-polish', get_theme_file_uri( 'assets/css/polish.css' ), class_exists( 'WooCommerce' ) ? array( 'fleuriste-woocommerce' ) : array( 'fleuriste' ), FLEURISTE_VERSION );
 	wp_enqueue_script( 'fleuriste', get_theme_file_uri( 'assets/js/theme.js' ), array(), FLEURISTE_VERSION, array( 'strategy' => 'defer', 'in_footer' => true ) );
 	if ( function_exists( 'is_product' ) && is_product() ) {
 		wp_enqueue_script( 'fleuriste-product', get_theme_file_uri( 'assets/js/product.js' ), array( 'jquery' ), FLEURISTE_VERSION, true );
