@@ -267,9 +267,39 @@ function fleuriste_np_step() {
 	if ( count( $state['done'] ) >= count( $data['products'] ) ) {
 		$state['finished'] = true;
 		update_option( FLEURISTE_NP_OPTION, $state, false );
+		fleuriste_np_mark_reviewed();
 	}
 	return $state;
 }
+
+/**
+ * The prices in this update were reviewed on 24 Dec 2026: mark them so the Price list
+ * shows them as reviewed rather than TO-ADD.
+ */
+function fleuriste_np_mark_reviewed() {
+	if ( ! function_exists( 'fleuriste_price_mark_reviewed' ) || get_option( 'fleuriste_np_reviewed_v1' ) ) {
+		return;
+	}
+	$data  = fleuriste_np_data();
+	$slugs = array_merge( array_keys( $data['prices'] ), wp_list_pluck( $data['products'], 'slug' ) );
+	foreach ( $slugs as $slug ) {
+		$product = fleuriste_np_find( $slug );
+		if ( $product && ! get_post_meta( $product->get_id(), FLEURISTE_PRICE_REVIEWED, true ) ) {
+			fleuriste_price_mark_reviewed( $product->get_id(), '2026-12-24' );
+		}
+	}
+	update_option( 'fleuriste_np_reviewed_v1', 1, false );
+}
+
+// Sites where the update had already been run before the Price list existed.
+add_action(
+	'admin_init',
+	function () {
+		if ( fleuriste_np_state()['finished'] ) {
+			fleuriste_np_mark_reviewed();
+		}
+	}
+);
 
 add_action(
 	'wp_ajax_fleuriste_np_step',
