@@ -4,7 +4,7 @@
  * (like the shared spreadsheet), with quick price editing.
  *
  * A price counts as reviewed once it has been saved here (or set by the December 2026
- * product update). Unreviewed prices show as TO-ADD.
+ * product update). Unreviewed prices show as TO-REVIEW.
  *
  * @package Fleuriste
  */
@@ -140,7 +140,11 @@ function fleuriste_price_list_page() {
 		}
 		// phpcs:enable
 		?>
-		<p><?php echo esc_html( sprintf( __( '%1$d products · %2$d prices still TO-ADD (not reviewed).', 'fleuriste' ), count( $rows ), $todo ) ); ?>
+		<?php if ( function_exists( 'fleuriste_np_state' ) && ! fleuriste_np_state()['finished'] ) : ?>
+			<div class="notice notice-warning inline"><p><strong><?php esc_html_e( 'The prices reviewed on 24 Dec 2026 have not been applied on this site yet', 'fleuriste' ); ?></strong> — <?php esc_html_e( 'so they still show TO-REVIEW here. Run the product update first; those 49 prices will then show as reviewed and only the older ones stay TO-REVIEW.', 'fleuriste' ); ?>
+			<a class="button button-primary" href="<?php echo esc_url( admin_url( 'edit.php?post_type=product&page=fleuriste-new-products' ) ); ?>"><?php esc_html_e( 'Run the product update', 'fleuriste' ); ?></a></p></div>
+		<?php endif; ?>
+		<p><?php echo esc_html( sprintf( __( '%1$d products · %2$d prices still TO-REVIEW (not reviewed).', 'fleuriste' ), count( $rows ), $todo ) ); ?>
 		<?php esc_html_e( 'Type a new price and press Save. Tick "Correct" to confirm a price without changing it.', 'fleuriste' ); ?></p>
 		<p class="fl-pl__filters">
 			<input type="search" id="fl-pl-q" placeholder="<?php esc_attr_e( 'Search products…', 'fleuriste' ); ?>">
@@ -151,7 +155,7 @@ function fleuriste_price_list_page() {
 			</select>
 			<select id="fl-pl-st">
 				<option value=""><?php esc_html_e( 'All prices', 'fleuriste' ); ?></option>
-				<option value="todo"><?php esc_html_e( 'TO-ADD only', 'fleuriste' ); ?></option>
+				<option value="todo"><?php esc_html_e( 'TO-REVIEW only', 'fleuriste' ); ?></option>
 				<option value="ok"><?php esc_html_e( 'Reviewed only', 'fleuriste' ); ?></option>
 			</select>
 		</p>
@@ -185,7 +189,7 @@ function fleuriste_price_list_page() {
 						<td>
 							<?php if ( $simple ) : ?>
 								<input type="hidden" name="old[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $price ); ?>">
-								<input type="text" inputmode="decimal" class="fl-pl__price" name="price[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $price ); ?>" placeholder="TO-ADD" style="width:110px" aria-label="<?php echo esc_attr( sprintf( __( 'Price of %s', 'fleuriste' ), $name ) ); ?>">
+								<input type="text" inputmode="decimal" class="fl-pl__price" name="price[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $price ); ?>" placeholder="TO-REVIEW" style="width:110px" aria-label="<?php echo esc_attr( sprintf( __( 'Price of %s', 'fleuriste' ), $name ) ); ?>">
 							<?php else : ?>
 								<a href="<?php echo esc_url( get_edit_post_link( $id ) ); ?>"><?php esc_html_e( 'Edit (has options)', 'fleuriste' ); ?></a>
 							<?php endif; ?>
@@ -194,7 +198,7 @@ function fleuriste_price_list_page() {
 							<?php if ( $ok ) : ?>
 								<span class="fl-pl__ok"><?php echo esc_html( sprintf( __( 'Reviewed %s', 'fleuriste' ), wp_date( 'j M Y', strtotime( $r['reviewed'] ) ) ) ); ?></span>
 							<?php else : ?>
-								<span class="fl-pl__todo">TO-ADD</span>
+								<span class="fl-pl__todo">TO-REVIEW</span>
 							<?php endif; ?>
 						</td>
 						<td><?php if ( $simple && ! $ok && '' !== $price ) : ?><label><input type="checkbox" name="confirm[]" value="<?php echo esc_attr( $id ); ?>"> <?php esc_html_e( 'Yes', 'fleuriste' ); ?></label><?php endif; ?></td>
@@ -203,6 +207,7 @@ function fleuriste_price_list_page() {
 				<?php endforeach; ?>
 				</tbody>
 			</table>
+			<p id="fl-pl-empty" style="display:none;padding:16px;background:#fff;border:1px solid #c3c4c7;border-top:0;margin:0"></p>
 			<div class="fl-pl__bar"><span id="fl-pl-count"></span> <button type="submit" class="button button-primary button-large"><?php esc_html_e( 'Save', 'fleuriste' ); ?></button></div>
 		</form>
 	</div>
@@ -220,11 +225,17 @@ function fleuriste_price_list_page() {
 		var q = document.getElementById('fl-pl-q'), c = document.getElementById('fl-pl-cat'), s = document.getElementById('fl-pl-st');
 		var rows = [].slice.call(document.querySelectorAll('.fl-pl__table tbody tr')), count = document.getElementById('fl-pl-count');
 		function filter() {
-			var t = q.value.trim().toLowerCase();
+			var t = q.value.trim().toLowerCase(), shown = 0;
 			rows.forEach(function (r) {
 				var show = (!t || r.dataset.name.indexOf(t) > -1) && (!c.value || r.dataset.cat === c.value) && (!s.value || r.dataset.st === s.value);
 				r.style.display = show ? '' : 'none';
+				if (show) shown++;
 			});
+			var e = document.getElementById('fl-pl-empty');
+			e.style.display = shown ? 'none' : '';
+			e.textContent = s.value === 'ok' && !document.querySelector('tr[data-st="ok"]')
+				? <?php echo wp_json_encode( __( 'No price is marked as reviewed on this site yet. Prices become reviewed when the product update has run (Products → Add new products), or when you save a price or tick "Correct" here.', 'fleuriste' ) ); ?>
+				: <?php echo wp_json_encode( __( 'No products match this search or filter.', 'fleuriste' ) ); ?>;
 		}
 		function changed() {
 			var n = 0;

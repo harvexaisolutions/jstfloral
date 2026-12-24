@@ -274,7 +274,7 @@ function fleuriste_np_step() {
 
 /**
  * The prices in this update were reviewed on 24 Dec 2026: mark them so the Price list
- * shows them as reviewed rather than TO-ADD.
+ * shows them as reviewed rather than TO-REVIEW.
  */
 function fleuriste_np_mark_reviewed() {
 	if ( ! function_exists( 'fleuriste_price_mark_reviewed' ) || get_option( 'fleuriste_np_reviewed_v1' ) ) {
@@ -337,7 +337,7 @@ add_action(
 			return;
 		}
 		$screen = get_current_screen();
-		if ( $screen && 'product_page_fleuriste-new-products' === $screen->id ) {
+		if ( $screen && in_array( $screen->id, array( 'product_page_fleuriste-new-products', 'product_page_fleuriste-price-list' ), true ) ) {
 			return;
 		}
 		$d = fleuriste_np_data();
