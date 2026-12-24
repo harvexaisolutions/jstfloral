@@ -184,14 +184,14 @@ function fleuriste_price_list_page() {
 					?>
 					<tr data-name="<?php echo esc_attr( strtolower( $name ) ); ?>" data-cat="<?php echo esc_attr( wp_specialchars_decode( $r['cat'] ) ); ?>" data-st="<?php echo $ok ? 'ok' : 'todo'; ?>">
 						<td><?php echo $p->get_image( array( 44, 44 ), array( 'style' => 'width:44px;height:44px;object-fit:cover;border-radius:4px' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></td>
-						<td><a href="<?php echo esc_url( get_edit_post_link( $id ) ); ?>"><strong><?php echo esc_html( $name ); ?></strong></a><?php echo 'publish' !== $p->get_status() ? ' <em>(' . esc_html( get_post_status_object( $p->get_status() )->label ) . ')</em>' : ''; ?></td>
+						<td><a href="<?php echo esc_url( get_edit_post_link( $id ) ); ?>" target="_blank" rel="noopener"><strong><?php echo esc_html( $name ); ?></strong></a><?php echo 'publish' !== $p->get_status() ? ' <em>(' . esc_html( get_post_status_object( $p->get_status() )->label ) . ')</em>' : ''; ?></td>
 						<td><?php echo esc_html( wp_specialchars_decode( $r['cat'] ) ); ?></td>
 						<td>
 							<?php if ( $simple ) : ?>
 								<input type="hidden" name="old[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $price ); ?>">
 								<input type="text" inputmode="decimal" class="fl-pl__price" name="price[<?php echo esc_attr( $id ); ?>]" value="<?php echo esc_attr( $price ); ?>" placeholder="TO-REVIEW" style="width:110px" aria-label="<?php echo esc_attr( sprintf( __( 'Price of %s', 'fleuriste' ), $name ) ); ?>">
 							<?php else : ?>
-								<a href="<?php echo esc_url( get_edit_post_link( $id ) ); ?>"><?php esc_html_e( 'Edit (has options)', 'fleuriste' ); ?></a>
+								<a href="<?php echo esc_url( get_edit_post_link( $id ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Edit (has options)', 'fleuriste' ); ?></a>
 							<?php endif; ?>
 						</td>
 						<td class="fl-pl__st">

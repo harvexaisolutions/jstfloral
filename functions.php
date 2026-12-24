@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FLEURISTE_VERSION', '1.37.2' );
+define( 'FLEURISTE_VERSION', '1.37.3' );
 
 /**
  * Theme setup.
